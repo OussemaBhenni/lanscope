@@ -1,0 +1,35 @@
+# LanScope core + analysis engines.
+# Install everything in one step:   pip install -r requirements.txt
+# (on Windows, add --user if pip cannot write to the Python folder)
+
+# --- web app ---
+fastapi>=0.110
+uvicorn[standard]>=0.29
+requests>=2.31
+jinja2>=3.1            # detailed assessment report rendering
+
+# --- analysis engines ---
+sslyze>=6.0            # deep TLS/SSL: Heartbleed, ROBOT, CCS, ciphers, cert trust
+cvss>=3.0             # parse/normalise CVSS v3.1 vectors for consistent severity
+paramiko>=3.4          # authenticated scan of Linux/Unix hosts over SSH
+pywinrm>=0.4           # authenticated scan of Windows hosts over WinRM
+# Optional, only for the default-credential check against databases:
+# pymysql>=1.1         # MySQL/MariaDB default-credential check
+# psycopg2-binary>=2.9 # PostgreSQL default-credential check
+
+# --- network discovery / passive (optional but recommended) ---
+mac-vendor-lookup>=0.1.12   # manufacturer from MAC
+scapy>=2.5.0                # scapy scan backend + passive listen (needs Npcap on Windows)
+dnspython>=2.4             # full DNS records (MX/NS/TXT/SRV) + DNSSEC
+
+# --- enumeration (optional) ---
+pysnmp>=6.0                # SNMP default-community check (sysDescr/sysName)
+smbprotocol>=1.12          # SMB null-session share enumeration
+
+# --- external vuln scanner integration (optional) ---
+python-gvm>=23.0           # OpenVAS/Greenbone driver
+
+# External programs (NOT pip packages), install separately if you want them:
+#   nmap        https://nmap.org
+#   OWASP ZAP   https://www.zaproxy.org
+#   Nessus      https://www.tenable.com/products/nessus

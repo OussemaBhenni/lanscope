@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LanScope</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2315c3a6'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='18' font-weight='bold' fill='%2304221d' text-anchor='middle'%3EL%3C/text%3E%3C/svg%3E">
+
+<style>
+@font-face{font-family:'Space Grotesk';src:url('/static/fonts/SpaceGrotesk.ttf') format('truetype');font-weight:300 700;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url('/static/fonts/JetBrainsMono.ttf') format('truetype');font-weight:100 800;font-display:swap}
+:root{
+  --bg:#0a0f14; --bg2:#0c131a; --panel:#0f1922; --panel2:#0c141c;
+  --line:#1a2530; --line2:#243442;
+  --text:#d7e3ec; --muted:#7d93a2; --faint:#56697a;
+  --accent:#15c3a6; --accent-ink:#04221d; --accent2:#2bd4b4;
+  --green:#2ecc8f; --yellow:#e9b949; --red:#ef5350; --orange:#f58a3c;
+  --radius:10px; --grid:rgba(21,195,166,.035); --topbar:rgba(10,15,20,.85);
+  color-scheme:dark;
+}
+html[data-theme="light"]{
+  --bg:#eef2f5; --bg2:#e5ebf0; --panel:#ffffff; --panel2:#f4f7f9;
+  --line:#d7dee6; --line2:#c2ccd6;
+  --text:#132330; --muted:#566675; --faint:#8695a4;
+  --accent:#0d9488; --accent-ink:#ffffff; --accent2:#0b7c72;
+  --green:#15965f; --yellow:#9a6a10; --red:#cf3f3f; --orange:#bd6316;
+  --grid:rgba(13,148,136,.06); --topbar:rgba(238,242,245,.88);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Space Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:38px 38px;
+  color:var(--text);display:flex;min-height:100vh;-webkit-font-smoothing:antialiased;transition:background-color .2s,color .2s}
+::selection{background:rgba(21,195,166,.3)}
+.mono,td.mono{font-family:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+
+/* ---- sidebar ---- */
+.sidebar{width:240px;flex:0 0 240px;background:var(--panel2);
+  border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;
+  display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:11px;padding:6px 8px 18px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.logo{width:34px;height:34px;border-radius:8px;background:var(--accent);
+  display:grid;place-items:center;font-weight:800;color:var(--accent-ink);font-family:'JetBrains Mono',ui-monospace,monospace;font-size:18px}
+.brand h1{font-size:15px;margin:0;letter-spacing:2px;font-weight:700;text-transform:uppercase;font-family:'JetBrains Mono',ui-monospace,monospace}
+.brand small{color:var(--accent);font-size:10px;letter-spacing:1.5px;text-transform:uppercase}
+.nav{display:flex;flex-direction:column;gap:1px;margin-top:4px}
+.nav button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:transparent;
+  border:none;border-left:3px solid transparent;color:var(--muted);font-size:13px;padding:9px 12px;
+  border-radius:0 7px 7px 0;cursor:pointer;transition:.12s;font-weight:500}
+.nav button:hover{background:var(--panel);color:var(--text)}
+.nav button.active{background:rgba(21,195,166,.1);color:var(--accent2);border-left-color:var(--accent);font-weight:600}
+.nav .ico{width:18px;text-align:center;opacity:.85;font-size:14px}
+.sidebar .foot{margin-top:auto;color:var(--faint);font-size:10.5px;padding:12px 10px 4px;line-height:1.6;border-top:1px solid var(--line)}
+
+/* ---- main ---- */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:14px;padding:14px 26px;border-bottom:1px solid var(--line);
+  background:var(--topbar);backdrop-filter:blur(8px);position:sticky;top:0;z-index:30;flex-wrap:wrap}
+.topbar .net{font-size:12.5px;color:var(--muted);font-family:'JetBrains Mono',ui-monospace,monospace}
+.topbar .net b{color:var(--accent2);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;padding:5px 11px;border-radius:6px;
+  background:var(--panel);border:1px solid var(--line);font-family:'JetBrains Mono',ui-monospace,monospace}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.pill.off .dot{background:var(--faint)} .spacer{margin-left:auto}
+.content{padding:24px 26px;max-width:1180px;width:100%}
+.view{display:none;animation:fade .22s ease}.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+h2.title{font-size:19px;margin:0 0 5px;letter-spacing:.2px} p.sub{color:var(--muted);font-size:13px;margin:0 0 18px;line-height:1.55;max-width:760px}
+
+/* ---- controls ---- */
+.bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+input,select{background:var(--bg2);border:1px solid var(--line2);border-radius:7px;color:var(--text);
+  padding:9px 11px;font-size:13px;outline:none;transition:.12s;font-family:inherit}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(21,195,166,.14)}
+input::placeholder{color:var(--faint)}
+label.chk{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:13px;cursor:pointer}
+button.btn{background:var(--accent);border:none;color:var(--accent-ink);font-weight:700;
+  font-size:13px;padding:9px 16px;border-radius:7px;cursor:pointer;transition:.12s;letter-spacing:.2px}
+button.btn:hover{background:var(--accent2)}
+button.btn:disabled{opacity:.45;cursor:default}
+button.ghost{background:transparent;border:1px solid var(--line2);color:var(--text);font-weight:500;
+  font-size:13px;padding:9px 14px;border-radius:7px;cursor:pointer;transition:.12s}
+button.ghost:hover{border-color:var(--accent);color:var(--accent2)}
+button.danger{background:transparent;border:1px solid rgba(239,83,80,.45);color:var(--red);
+  font-size:13px;padding:9px 14px;border-radius:7px;cursor:pointer}
+
+/* ---- cards & tables ---- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.card+.card{margin-top:16px}
+.card .head{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;background:var(--panel2)}
+.card .head h3{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:600}
+.card .body{padding:15px 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px}
+.stat .k{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;font-family:'JetBrains Mono',ui-monospace,monospace}
+.stat .v{font-size:22px;font-weight:700;margin-top:4px}
+.card{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;min-width:520px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere;word-break:break-word}
+th{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;font-weight:600;font-family:'JetBrains Mono',ui-monospace,monospace}
+tbody tr{transition:.1s} tbody tr:hover td{background:rgba(21,195,166,.05)}
+td.mono{color:#9fb3c2;font-size:12px}
+
+/* ---- badges / tags / severity ---- */
+.tag{display:inline-block;border-radius:5px;padding:2px 8px;font-size:11px;font-weight:600;font-family:'JetBrains Mono',ui-monospace,monospace}
+.tag.self{background:rgba(233,185,73,.15);color:var(--yellow)} .tag.gw{background:rgba(46,204,143,.15);color:var(--green)}
+.tag.att{background:rgba(21,195,166,.15);color:var(--accent2);font-family:'JetBrains Mono',ui-monospace,monospace}
+.lvl{font-weight:700} .lvl.low{color:var(--faint)} .lvl.medium{color:var(--yellow)}
+.lvl.high{color:var(--orange)} .lvl.critical{color:var(--red)}
+.badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:5px;letter-spacing:.5px;vertical-align:middle;margin-left:8px;font-family:'JetBrains Mono',ui-monospace,monospace}
+.badge.passive{background:rgba(46,204,143,.15);color:var(--green)}
+.badge.active{background:rgba(245,138,60,.15);color:var(--orange)}
+.navlabel{color:var(--faint);font-size:10px;text-transform:uppercase;letter-spacing:1px;padding:14px 12px 5px;font-family:'JetBrains Mono',ui-monospace,monospace}
+.toolwarn{background:rgba(245,138,60,.07);border:1px solid rgba(245,138,60,.28);border-left:3px solid var(--orange);color:#f3c79e;font-size:12.5px;padding:11px 14px;border-radius:7px;margin-bottom:16px;line-height:1.55}
+.notice{background:rgba(21,195,166,.06);border:1px solid rgba(21,195,166,.25);border-left:3px solid var(--accent);color:#bfe6dd;font-size:12.5px;padding:11px 14px;border-radius:7px;margin-bottom:16px;line-height:1.55}
+.dim{color:var(--faint)}
+.status{color:var(--muted);font-size:13px;margin:10px 2px;min-height:18px;line-height:1.5}
+.empty{padding:26px;text-align:center;color:var(--faint)}
+
+/* ---- feed / events ---- */
+.feed{display:flex;flex-direction:column}
+.ev{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);align-items:flex-start}
+.ev:last-child{border:0}
+.sev{width:8px;height:8px;border-radius:2px;margin-top:5px;flex:0 0 auto;background:var(--muted)}
+.sev.info{background:var(--accent)} .sev.warning{background:var(--orange)}
+.sev.critical{background:var(--red);box-shadow:0 0 0 4px rgba(239,83,80,.14)}
+.ev .msg{flex:1;min-width:0} .ev .time{color:var(--faint);font-size:11px;white-space:nowrap;font-family:'JetBrains Mono',ui-monospace,monospace}
+.kv{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+.kv span{background:var(--bg2);border:1px solid var(--line);border-radius:5px;padding:1px 7px;font-size:11px;font-family:'JetBrains Mono',ui-monospace,monospace;color:#9fb3c2}
+
+/* ---- settings ---- */
+.set-group{padding:16px;border-bottom:1px solid var(--line)}
+.set-group:last-child{border:0}
+.set-group h4{margin:0 0 3px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;font-family:'JetBrains Mono',ui-monospace,monospace}
+.set-group .hint{color:var(--muted);font-size:12px;margin:0 0 12px;line-height:1.5}
+.set-row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-family:'JetBrains Mono',ui-monospace,monospace}
+footer{color:var(--faint);font-size:11.5px;padding:18px 26px;border-top:1px solid var(--line);margin-top:10px;font-family:'JetBrains Mono',ui-monospace,monospace}
+.warn{color:var(--orange)} .ok{color:var(--green)} .bad{color:var(--red)}
+
+/* ---- mobile nav ---- */
+.theme-toggle{padding:7px 10px;font-size:15px;line-height:1}
+.menu-btn{display:none;background:var(--panel);border:1px solid var(--accent);color:var(--accent2);
+  border-radius:8px;width:42px;height:38px;font-size:18px;cursor:pointer;line-height:1;align-items:center;justify-content:center;flex:0 0 auto}
+.m-brand{display:none;font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;font-size:14px;color:var(--text)}
+.scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:45;backdrop-filter:blur(1px)}
+@media(max-width:960px){
+  body{display:block}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:260px;flex:none;z-index:60;transform:translateX(-100%);
+    transition:transform .22s ease;box-shadow:0 0 50px rgba(0,0,0,.7)}
+  body.nav-open .sidebar{transform:translateX(0)}
+  body.nav-open .scrim{display:block}
+  .menu-btn{display:inline-flex}
+  .m-brand{display:inline-block}
+  .main{width:100%}
+  .topbar{padding:11px 14px}
+  .content{padding:16px 14px}
+  .bar input,.bar select{flex:1 1 150px;min-width:0;width:auto}
+  .bar button{flex:0 0 auto}
+}
+@media(max-width:560px){
+  .topbar .pill{display:none}
+  .topbar .net{font-size:11px;flex:1 1 100%;order:3}
+  h2.title{font-size:17px}
+  .content{padding:14px 11px}
+  .bar{gap:8px}
+  .bar input,.bar select,.bar button{flex:1 1 100%;width:100%}
+  .bar label.chk{flex:1 1 100%;justify-content:flex-start}
+  .bar label.chk input{flex:0 0 auto;width:auto}
+}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand"><div class="logo">L</div>
+    <div><h1>LanScope</h1><small>defensive console</small></div></div>
+  <nav class="nav" id="nav">
+    <button data-v="assess" class="active" title="Give one IP or website and LanScope runs a full phased assessment automatically: recon, scan, vulnerability analysis and a report."><span class="ico">🎯</span> Assessment</button>
+    <div class="navlabel">Tools</div>
+    <button data-v="devices" title="List every device connected to your network, with its IP, MAC address, name and maker."><span class="ico">▦</span> Devices</button>
+    <button data-v="arp" title="Watches for a classic Wi-Fi/LAN attack where someone pretends to be your router to spy on traffic."><span class="ico">◈</span> ARP monitor</button>
+    <button data-v="passive" title="Just listens to the network quietly to find devices. Sends nothing, so nobody can tell it is running."><span class="ico">👂</span> Passive mode</button>
+    <button data-v="ports" title="Checks which 'doors' (services) are open on a device and how risky that is."><span class="ico">⚡</span> Ports</button>
+    <button data-v="tls" title="Checks a site's security certificate: is it valid, expired, or using an old, weak encryption?"><span class="ico">🔒</span> TLS / certs</button>
+    <button data-v="dns" title="Looks up a domain name's records and which server answers for it."><span class="ico">🌐</span> DNS</button>
+    <button data-v="website" title="Checks how well a website you own/are allowed to test is protected. Read-only, no attack."><span class="ico">🧩</span> Website check</button>
+    <button data-v="cve" title="Searches the public database of known software vulnerabilities by product name and version."><span class="ico">🛡</span> CVE lookup</button>
+    <button data-v="honeypot" title="A decoy service. If anything connects to it, you know a scanner is active on your network."><span class="ico">🍯</span> Honeypot</button>
+    <button data-v="auth" title="Log into a host you own (SSH for Linux, WinRM for Windows) and audit it from the inside: packages, patches, misconfigurations. Read-only."><span class="ico">🔑</span> Authenticated scan</button>
+    <button data-v="netenum" title="Read-only SNMP (default community) and SMB (anonymous shares) enumeration."><span class="ico">📡</span> SNMP / SMB</button>
+    <button data-v="history" title="Past scans and what changed between the two most recent runs of a target."><span class="ico">🕑</span> History &amp; diff</button>
+    <div class="navlabel">External tools</div>
+    <button data-v="nmap" title="Runs the installed nmap for precise service/version and OS detection. Active scan."><span class="ico">🛰</span> Nmap</button>
+    <button data-v="zapscan" title="Drives OWASP ZAP to check a web app. Passive crawl or active attack scan."><span class="ico">🕷</span> Web scan (ZAP)</button>
+    <button data-v="openvas" title="Drives your Greenbone/OpenVAS instance to scan for vulnerabilities. Active."><span class="ico">🧪</span> Vuln scan (OpenVAS)</button>
+    <button data-v="nessus" title="Drives Nessus (works natively on Windows) to scan a host for vulnerabilities. Active."><span class="ico">🔬</span> Vuln scan (Nessus)</button>
+    <div class="navlabel">&nbsp;</div>
+    <button data-v="settings" title="All options in one place: scan defaults, passive interface, honeypot port, authorized scope, tool connections."><span class="ico">⚙</span> Settings</button>
+  </nav>
+  <div class="foot">Read-only &amp; passive by design.<br>Observes and reports. Never blocks or redirects traffic.</div>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<div class="main">
+  <div class="topbar">
+    <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+    <span class="m-brand">LanScope</span>
+    <div class="net" id="netinfo">Loading…</div>
+    <div class="spacer"></div>
+    <button class="ghost theme-toggle" id="themeBtn" title="Light / dark mode" aria-label="Toggle theme">🌙</button>
+    <span class="pill off" id="passivePill"><span class="dot"></span> Passive off</span>
+    <span class="pill off" id="honeypotPill"><span class="dot"></span> Honeypot off</span>
+  </div>
+  <div class="content">
+    <datalist id="hosts"></datalist>
+
+    <!-- ASSESSMENT -->
+    <section class="view active" id="view-assess">
+      <h2 class="title">Guided assessment <span class="badge" style="background:rgba(21,195,166,.15);color:#2bd4b4">PTES</span></h2>
+      <p class="sub">Give one target (an IP, a host, or a website URL) and LanScope runs the phases for you: reconnaissance, enumeration/scanning, vulnerability analysis, then a ranked report. It chains the same checks you have in the other tabs.</p>
+      <div class="toolwarn"><b>Passive</b> does recon only (DNS, certificate, web posture) and sends no probes. <b>Active</b> also scans ports, detects versions and matches CVEs/EOL: authorized scope only. Exploitation and post-exploitation are <b>not</b> automated.</div>
+      <div class="bar">
+        <input id="as-target" list="hosts" placeholder="192.168.1.10  or  https://example.com" style="width:300px" title="One IP/host on your authorized network, or a full website URL.">
+        <select id="as-mode" title="Passive = no probes. Active = scans the target.">
+          <option value="active">Active (full)</option>
+          <option value="passive">Passive (recon only)</option>
+        </select>
+        <label class="chk" title="Also run nmap's vulnerability scripts in the analysis phase (slower)."><input type="checkbox" id="as-vuln"> nmap vuln scripts</label>
+        <button class="btn" id="as-go">Run assessment</button>
+        <button class="ghost" id="as-report" title="Run the assessment and open a detailed, printable report (Ctrl+P for PDF).">Export report</button>
+        <button class="ghost" id="as-json" title="Download findings as JSON.">JSON</button>
+        <button class="ghost" id="as-csv" title="Download findings as CSV.">CSV</button>
+      </div>
+      <div id="as-tool" class="status"></div>
+      <div class="status" id="as-status"></div>
+      <div id="as-summary"></div>
+      <div id="as-threat"></div>
+      <div id="as-findings"></div>
+      <div id="as-phases"></div>
+    </section>
+
+    <!-- AUTHENTICATED SCAN -->
+    <section class="view" id="view-auth">
+      <h2 class="title">Authenticated scan <span class="badge active">ACTIVE</span></h2>
+      <p class="sub">Logs into a host you own and reads it from the inside, so versions, patches and config are exact. <b>Linux</b>: SSH (a normal user is enough; key preferred). <b>Windows</b>: WinRM (local admin). Read-only: it only runs inspection commands and changes nothing.</p>
+      <div class="toolwarn">Credentials are used only for this scan and are never saved to disk. Only scan machines you are authorized to audit. For SSH, prefer a key file over a password.</div>
+      <div id="au-tool" class="status"></div>
+      <div class="bar">
+        <input id="au-host" list="hosts" placeholder="host e.g. 192.168.1.10" style="width:180px">
+        <select id="au-method" title="SSH for Linux/Unix, WinRM for Windows.">
+          <option value="ssh">Linux (SSH)</option>
+          <option value="winrm">Windows (WinRM)</option>
+        </select>
+        <input id="au-user" placeholder="username" style="width:130px" autocomplete="off">
+        <input id="au-pass" type="password" placeholder="password (or use key)" style="width:160px" autocomplete="off">
+        <input id="au-key" placeholder="SSH key path (optional)" style="width:180px" title="Path to a private key file on this machine. Linux only.">
+        <input id="au-port" placeholder="port" style="width:70px">
+        <button class="btn" id="au-go">Run authenticated scan</button>
+      </div>
+      <div class="status" id="au-status"></div>
+      <div id="au-summary"></div>
+      <div id="au-findings"></div>
+
+      <h3 class="title" style="font-size:16px;margin-top:22px">Default credentials check <span class="badge active">ACTIVE</span></h3>
+      <p class="sub">Tests whether a service still accepts well-known vendor defaults (admin/admin, root/root, anonymous FTP, open Redis…). It tries a short fixed list and stops at the first hit. Not a brute-forcer. Authorized scope only.</p>
+      <div class="bar">
+        <input id="dc-host" list="hosts" placeholder="host" style="width:180px">
+        <select id="dc-service" title="Service to check.">
+          <option value="all">All services</option>
+          <option value="ssh">SSH</option><option value="ftp">FTP</option>
+          <option value="telnet">Telnet</option><option value="http">HTTP Basic</option>
+          <option value="mysql">MySQL</option><option value="postgres">PostgreSQL</option>
+          <option value="redis">Redis (no-auth)</option><option value="mongodb">MongoDB (no-auth)</option>
+          <option value="elasticsearch">Elasticsearch (no-auth)</option><option value="memcached">Memcached (no-auth)</option>
+        </select>
+        <input id="dc-port" placeholder="port (optional)" style="width:120px">
+        <button class="btn" id="dc-go">Check defaults</button>
+      </div>
+      <div class="status" id="dc-status"></div>
+    </section>
+
+    <!-- NET ENUM (SNMP / SMB) -->
+    <section class="view" id="view-netenum">
+      <h2 class="title">SNMP / SMB enumeration <span class="badge active">ACTIVE</span></h2>
+      <p class="sub">Read-only checks. <b>SNMP</b>: does the device answer the default community "public" (and reads sysDescr/sysName)? <b>SMB</b>: can shares be listed with a null/guest session? No files are read or written.</p>
+      <div id="ne2-tool" class="status"></div>
+      <div class="bar">
+        <input id="ne2-host" list="hosts" placeholder="host e.g. 192.168.1.10" style="width:220px">
+        <button class="btn" id="ne2-snmp">Check SNMP</button>
+        <button class="btn" id="ne2-smb">Check SMB shares</button>
+      </div>
+      <div class="status" id="ne2-status"></div>
+      <div id="ne2-out"></div>
+    </section>
+
+    <!-- HISTORY & DIFF -->
+    <section class="view" id="view-history">
+      <h2 class="title">History &amp; diff</h2>
+      <p class="sub">Every assessment and authenticated scan is saved locally. Pick a target to see what changed between its two most recent runs (new vs resolved).</p>
+      <div class="bar">
+        <button class="ghost" id="hi-refresh">Refresh list</button>
+        <input id="hi-target" list="hosts" placeholder="target to diff" style="width:220px">
+        <button class="btn" id="hi-diff">Diff last two</button>
+      </div>
+      <div class="status" id="hi-status"></div>
+      <div id="hi-diff-out"></div>
+      <div id="hi-list"></div>
+    </section>
+
+    <!-- DEVICES -->
+    <section class="view" id="view-devices">
+      <h2 class="title">Network devices <span class="badge active" title="Sends probes (ping/ARP) to discover devices.">ACTIVE</span></h2>
+      <p class="sub">Everything connected to your network: IP, MAC, hostname and vendor.</p>
+      <div class="bar">
+        <button class="btn" id="d-scan" title="Look at your network now and list every device on it.">Scan</button>
+        <button class="ghost" id="d-csv" title="Download the device list as a spreadsheet (CSV).">Export CSV</button>
+        <button class="ghost" id="d-report" title="Download a clean HTML report of the scan and recent alerts.">Report</button>
+        <span style="color:var(--faint);font-size:12px">Defaults are set in Settings.</span>
+      </div>
+      <div class="status" id="d-status">Ready.</div>
+      <div class="notice" id="d-note" style="display:none"></div>
+      <div class="card"><table>
+        <thead><tr><th>IP address</th><th>MAC</th><th>Hostname</th><th>Vendor</th><th></th></tr></thead>
+        <tbody id="d-rows"><tr><td colspan="5" class="empty">Run a scan to list devices.</td></tr></tbody>
+      </table></div>
+    </section>
+
+    <!-- ARP -->
+    <section class="view" id="view-arp">
+      <h2 class="title">ARP / MITM monitor <span class="badge passive" title="Reads the OS ARP cache; does not attack.">PASSIVE</span></h2>
+      <p class="sub">Watches IP-to-MAC mappings and flags adversary-in-the-middle signs, tagged with MITRE ATT&amp;CK.</p>
+      <div class="bar">
+        <button class="btn" id="a-check" title="Compare the network's current IP-to-MAC map against the trusted baseline.">Check now</button>
+        <button class="ghost" id="a-baseline" title="Save the current state as 'normal'. Do this when you know the network is clean.">Set baseline</button>
+        <button class="danger" id="a-reset" title="Forget the baseline and all events, and start fresh.">Reset</button>
+      </div>
+      <div class="grid" style="margin-bottom:16px">
+        <div class="stat"><div class="k">Baseline</div><div class="v" id="a-base">–</div></div>
+        <div class="stat"><div class="k">Known hosts</div><div class="v" id="a-known">–</div></div>
+        <div class="stat"><div class="k">Events</div><div class="v" id="a-count">–</div></div>
+        <div class="stat"><div class="k">Last check</div><div class="v" id="a-last" style="font-size:13px">–</div></div>
+      </div>
+      <div class="card"><div class="head"><h3>Event feed</h3></div>
+        <div class="feed" id="a-feed"><div class="empty">No events yet. Set a baseline, then check.</div></div></div>
+    </section>
+
+    <!-- PASSIVE -->
+    <section class="view" id="view-passive">
+      <h2 class="title">Passive mode <span class="badge passive" title="Listens only; sends nothing.">PASSIVE</span></h2>
+      <p class="sub">Listen-only capture. Sends nothing, so it stays off scans/IDS and touches no host. Needs Scapy (Npcap on Windows).</p>
+      <div class="bar">
+        <button class="btn" id="p-start">Start</button>
+        <button class="ghost" id="p-stop">Stop</button>
+        <span style="color:var(--faint);font-size:12px">Interface is set in Settings.</span>
+      </div>
+      <div class="notice">On a switched LAN you see your own traffic plus broadcasts, unless you control a mirror/SPAN port. This keeps passive mode scoped to your own segment.</div>
+      <div class="grid" style="margin-bottom:16px">
+        <div class="stat"><div class="k">State</div><div class="v" id="p-state" style="font-size:16px">stopped</div></div>
+        <div class="stat"><div class="k">Devices seen</div><div class="v" id="p-devs">–</div></div>
+        <div class="stat"><div class="k">Scapy</div><div class="v" id="p-scapy" style="font-size:16px">–</div></div>
+      </div>
+      <div class="card"><div class="head"><h3>Passively discovered devices</h3></div>
+        <table><thead><tr><th>IP</th><th>MAC</th><th>Names</th><th>First seen</th><th>Last seen</th></tr></thead>
+        <tbody id="p-rows"><tr><td colspan="5" class="empty">Start passive mode to populate.</td></tr></tbody></table></div>
+    </section>
+
+    <!-- PORTS -->
+    <section class="view" id="view-ports">
+      <h2 class="title">Port &amp; service scan <span class="badge active" title="Connects to ports on the target.">ACTIVE</span></h2>
+      <p class="sub">Scan a host in your authorized scope. "Audit + CVE" also guesses each service's version and lists known vulnerabilities to fix.</p>
+      <div class="bar">
+        <input id="po-host" list="hosts" placeholder="host IP e.g. 192.168.1.1" style="width:220px" title="Pick a device found by your last scan, or type an IP you are allowed to check.">
+        <input id="po-ports" placeholder="ports (blank = common)" style="width:200px" title="Leave blank for the common ports, or type a list like 22,80,443 or a range like 1-1024.">
+        <button class="btn" id="po-scan" title="Check which ports are open on this host.">Scan ports</button>
+        <button class="ghost" id="po-top" title="Scan ports 1-1000.">Top 1000</button>
+        <button class="ghost" id="po-full" title="Scan all 65535 ports (slower, most thorough).">Full scan</button>
+        <button class="ghost" id="po-audit" title="Scan, detect service versions, and match known CVEs for each. For patching your own systems.">Audit + CVE</button>
+      </div>
+      <div class="status" id="po-status"></div>
+      <div id="po-risk" style="display:none;margin-bottom:14px"></div>
+      <div class="card"><table><thead><tr><th>Port</th><th>State</th><th>Service / version</th><th>Banner</th></tr></thead>
+        <tbody id="po-rows"><tr><td colspan="4" class="empty">Enter a host and scan.</td></tr></tbody></table></div>
+    </section>
+
+    <!-- TLS -->
+    <section class="view" id="view-tls">
+      <h2 class="title">TLS / certificate inspector <span class="badge active" title="Opens a TLS connection to the target.">ACTIVE</span></h2>
+      <p class="sub">Reads a host's certificate and tests which protocols it accepts.</p>
+      <div class="bar">
+        <input id="t-host" list="hosts" placeholder="host e.g. example.com" style="width:240px" title="A site or device address. Pick one from your scan or type a domain.">
+        <input id="t-port" value="443" style="width:90px" title="The TLS port. 443 is standard HTTPS.">
+        <button class="btn" id="t-go" title="Read the certificate and show issuer, validity and warnings.">Inspect</button>
+        <button class="ghost" id="t-matrix" title="Test which TLS versions the server accepts (old ones are a weakness).">Protocol matrix</button>
+      </div>
+      <div class="status" id="t-status"></div>
+      <div class="card" id="t-card" style="display:none"><div class="body" id="t-body"></div></div>
+    </section>
+
+    <!-- DNS -->
+    <section class="view" id="view-dns">
+      <h2 class="title">DNS inspection <span class="badge passive" title="Ordinary DNS lookups; does not probe the target.">PASSIVE</span></h2>
+      <p class="sub">Records of a domain, the resolver in use and a DNSSEC check.</p>
+      <div class="bar">
+        <input id="dn-domain" placeholder="domain e.g. example.com" style="width:240px" title="A domain name. Shows its A/MX/NS/TXT records and whether DNSSEC is on.">
+        <button class="btn" id="dn-go" title="Look up this domain's DNS records.">Look up</button>
+        <input id="dn-ip" list="hosts" placeholder="IP for reverse" style="width:170px" title="An IP address. Reverse lookup finds the name behind it.">
+        <button class="ghost" id="dn-rev" title="Find the hostname for this IP (reverse DNS).">Reverse</button>
+      </div>
+      <div class="status" id="dn-status"></div>
+      <div class="card" id="dn-card" style="display:none"><div class="body" id="dn-body"></div></div>
+    </section>
+
+    <!-- WEBSITE -->
+    <section class="view" id="view-website">
+      <h2 class="title">Website check <span class="badge active" title="Fetches the site (GET/OPTIONS). Read-only, no attack.">ACTIVE (light)</span></h2>
+      <p class="sub">For a website you own or are allowed to test. It reads what the site already shows (HTTPS, headers, cookies, methods, security.txt) and rates its protection. It never attacks the site.</p>
+      <div class="notice">Read-only posture check. No attack, no payloads, no fuzzing. For full web penetration testing, use a dedicated tool such as OWASP ZAP, on a site you are authorized to test.</div>
+      <div class="bar">
+        <input id="wc-url" placeholder="https://your-site.com" style="width:300px" title="Enter the address of a website you own or have written permission to test.">
+        <button class="btn" id="wc-go" title="Fetch the site once and report its security posture.">Check</button>
+        <button class="ghost" id="wc-exp" title="GET-only check for exposed files (.git, .env, backups), directory listing and known panels.">Exposure scan</button>
+      </div>
+      <div class="status" id="wc-status"></div>
+      <div class="card" id="wc-card" style="display:none"><div class="body" id="wc-body"></div></div>
+      <div id="wc-exp-out"></div>
+    </section>
+
+    <!-- CVE -->
+    <section class="view" id="view-cve">
+      <h2 class="title">CVE lookup <span class="badge passive" title="Queries the NVD database; does not touch your target.">PASSIVE</span></h2>
+      <p class="sub">Search the NVD database by a product/version keyword from a service banner. Lookup only; needs internet.</p>
+      <div class="bar">
+        <input id="cv-kw" placeholder="e.g. OpenSSH 8.2 or nginx 1.18" style="width:300px" title="Type the software name and version you saw in a banner. Shows known vulnerabilities for it.">
+        <button class="btn" id="cv-go" title="Search the public vulnerability database (NVD).">Search</button>
+      </div>
+      <div class="status" id="cv-status"></div>
+      <div class="card" id="cv-card" style="display:none"><table>
+        <thead><tr><th>CVE</th><th>Score</th><th>Severity</th><th>Summary</th></tr></thead>
+        <tbody id="cv-rows"></tbody></table></div>
+    </section>
+
+    <!-- HONEYPOT -->
+    <section class="view" id="view-honeypot">
+      <h2 class="title">Honeypot / canary <span class="badge passive" title="Waits for connections; never initiates traffic.">PASSIVE</span></h2>
+      <p class="sub">A listening port that only logs who connects. A hit is a quiet, strong sign of a scanner on your network.</p>
+      <div class="bar">
+        <button class="btn" id="h-start">Start</button>
+        <button class="ghost" id="h-stop">Stop</button>
+        <span style="color:var(--faint);font-size:12px">Port is set in Settings.</span>
+      </div>
+      <div class="grid" style="margin-bottom:16px">
+        <div class="stat"><div class="k">State</div><div class="v" id="h-state" style="font-size:16px">stopped</div></div>
+        <div class="stat"><div class="k">Port</div><div class="v" id="h-portv">–</div></div>
+        <div class="stat"><div class="k">Hits</div><div class="v" id="h-hits">–</div></div>
+      </div>
+      <div class="card"><div class="head"><h3>Connection log</h3></div>
+        <div class="feed" id="h-feed"><div class="empty">No hits yet.</div></div></div>
+    </section>
+
+    <!-- NMAP -->
+    <section class="view" id="view-nmap">
+      <h2 class="title">Nmap <span class="badge active" title="Sends probe packets to the target.">ACTIVE</span></h2>
+      <p class="sub">Runs the installed <b>nmap</b> for precise service, version and OS detection where banners alone fail (SMB, RPC, Oracle…). Needs nmap installed.</p>
+      <div class="toolwarn">Active scan: it sends probes to the target. Only run it inside your authorized scope. LanScope calls nmap and reads its output; it does not reimplement it.</div>
+      <div id="nm-tool" class="status"></div>
+      <div class="bar">
+        <input id="nm-host" list="hosts" placeholder="host e.g. 192.168.1.10" style="width:220px" title="A host in your authorized scope.">
+        <input id="nm-ports" placeholder="ports (blank = default)" style="width:170px">
+        <label class="chk"><input type="checkbox" id="nm-os"> OS detect</label>
+        <label class="chk"><input type="checkbox" id="nm-cve" checked> Match CVEs</label>
+        <label class="chk" title="Runs nmap's built-in vulnerability scripts (slower, more probes)."><input type="checkbox" id="nm-vuln"> Vuln scripts</label>
+        <button class="btn" id="nm-go">Run nmap</button>
+      </div>
+      <div class="status" id="nm-status"></div>
+      <div id="nm-out"></div>
+    </section>
+
+    <!-- ZAP -->
+    <section class="view" id="view-zapscan">
+      <h2 class="title">Web scan (OWASP ZAP)</h2>
+      <p class="sub">Drives a running OWASP ZAP to check a web app. Set the ZAP API URL and key in Settings, and start ZAP with its API on.</p>
+      <div class="toolwarn"><b>Passive</b> crawls the site and reads findings without attacking. <b>Active</b> sends real attack payloads (XSS, SQLi probes): only on a site you are authorized to test.</div>
+      <div id="zp-tool" class="status"></div>
+      <div class="bar">
+        <button class="ghost" id="zp-launch" title="Start your installed ZAP in the background (daemon) with the configured port and key.">Start ZAP</button>
+        <button class="ghost" id="zp-log" title="Show ZAP's startup log to see why it did not start.">View ZAP log</button>
+        <span class="dim" style="font-size:12px">Set the ZAP path in Settings if auto-detect fails.</span>
+      </div>
+      <pre id="zp-logout" style="display:none;background:#0b0e14;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:11px;color:#aeb9d0;max-height:220px;overflow:auto;white-space:pre-wrap"></pre>
+      <div class="bar">
+        <input id="zp-url" placeholder="https://your-app.com" style="width:300px">
+        <button class="btn" id="zp-passive" title="Spider + passive findings. No attack payloads.">Passive scan <span class="badge passive">PASSIVE</span></button>
+        <button class="ghost" id="zp-active" title="Active scan: sends attack payloads via ZAP. Authorized targets only.">Active scan <span class="badge active">ACTIVE</span></button>
+      </div>
+      <div class="status" id="zp-status"></div>
+      <div class="card" id="zp-card" style="display:none"><table>
+        <colgroup><col style="width:9%"><col style="width:22%"><col style="width:26%"><col style="width:11%"><col style="width:32%"></colgroup>
+        <thead><tr><th>Risk</th><th>Alert</th><th>URL</th><th>Param</th><th>Solution</th></tr></thead>
+        <tbody id="zp-rows"></tbody></table></div>
+    </section>
+
+    <!-- OPENVAS -->
+    <section class="view" id="view-openvas">
+      <h2 class="title">Vuln scan (OpenVAS / Greenbone) <span class="badge active" title="Actively probes targets for vulnerabilities.">ACTIVE</span></h2>
+      <p class="sub">Drives your Greenbone/GVM instance. Create targets and scan configs once in the Greenbone web UI; here you list tasks, start them and read results. Needs python-gvm and a running gvmd (configure in Settings).</p>
+      <div class="toolwarn">Active vulnerability scanning: it probes the target. Authorized scope only. LanScope drives your Greenbone instance; it does not scan by itself.</div>
+      <div id="ov-tool" class="status"></div>
+      <div class="bar">
+        <button class="btn" id="ov-tasks">List tasks</button>
+        <input id="ov-task" placeholder="task id" style="width:260px">
+        <button class="ghost" id="ov-start" title="Start a scan task you created in Greenbone.">Start task</button>
+        <button class="ghost" id="ov-results">Get results</button>
+      </div>
+      <div class="status" id="ov-status"></div>
+      <div class="card" id="ov-tasks-card" style="display:none"><div class="head"><h3>Tasks</h3></div>
+        <table><thead><tr><th>Name</th><th>Status</th><th>Progress</th><th>ID</th></tr></thead><tbody id="ov-tasks-rows"></tbody></table></div>
+      <div class="card" id="ov-res-card" style="display:none"><div class="head"><h3>Results</h3></div>
+        <table><colgroup><col style="width:12%"><col style="width:10%"><col style="width:46%"><col style="width:20%"><col style="width:12%"></colgroup>
+        <thead><tr><th>Severity</th><th>Threat</th><th>Name</th><th>Host</th><th>Port</th></tr></thead><tbody id="ov-res-rows"></tbody></table></div>
+    </section>
+
+    <!-- NESSUS -->
+    <section class="view" id="view-nessus">
+      <h2 class="title">Vuln scan (Nessus) <span class="badge active" title="Actively probes a host for vulnerabilities.">ACTIVE</span></h2>
+      <p class="sub">Drives Tenable Nessus (Nessus Essentials runs natively on Windows). Give it a host and it runs a full vulnerability scan, no manual re-entry. Set the Nessus URL and API keys in Settings.</p>
+      <div class="toolwarn">Active vulnerability scanning: it probes the target. Authorized scope only. LanScope drives your Nessus; it does not scan by itself.</div>
+      <div id="ne-tool" class="status"></div>
+      <div class="bar">
+        <input id="ne-host" list="hosts" placeholder="host to scan e.g. 192.168.1.10" style="width:240px" title="A host in your authorized scope. Nessus runs a full vuln scan on it.">
+        <button class="btn" id="ne-scan" title="Create and launch a Nessus scan on this host.">Scan host</button>
+        <button class="ghost" id="ne-list" title="List your Nessus scans and their ids.">List scans</button>
+        <input id="ne-id" placeholder="scan id" style="width:120px">
+        <button class="ghost" id="ne-results" title="Read the results of a scan id.">Get results</button>
+      </div>
+      <div class="status" id="ne-status"></div>
+      <div class="card" id="ne-scans-card" style="display:none"><div class="head"><h3>Scans</h3></div>
+        <table><thead><tr><th>Name</th><th>Status</th><th>ID</th></tr></thead><tbody id="ne-scans-rows"></tbody></table></div>
+      <div class="card" id="ne-res-card" style="display:none"><div class="head"><h3>Vulnerabilities</h3></div>
+        <table><colgroup><col style="width:12%"><col style="width:52%"><col style="width:24%"><col style="width:12%"></colgroup>
+        <thead><tr><th>Severity</th><th>Finding</th><th>Family</th><th>Count</th></tr></thead><tbody id="ne-res-rows"></tbody></table></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings">
+      <h2 class="title">Settings</h2>
+      <p class="sub">Everything in one place. Changes are saved locally and used by the dashboard and CLI.</p>
+      <div class="status" id="set-status"></div>
+      <div class="card">
+        <div class="set-group">
+          <h4>Scan defaults</h4>
+          <p class="hint">Used by the Devices tab and scheduled nothing: scans run only when you click.</p>
+          <div class="set-row">
+            <div class="field"><label>Method</label>
+              <select id="set-method"><option value="arp">ARP (no admin)</option><option value="scapy">Scapy (faster)</option></select></div>
+            <div class="field"><label>Subnet</label>
+              <select id="set-prefix"><option value="auto">Auto</option><option value="24">/24</option><option value="23">/23</option><option value="16">/16</option></select></div>
+            <div class="field"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="set-full"> Full sweep</label></div>
+            <div class="field"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="set-names"> Resolve hostnames</label></div>
+            <div class="field"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="set-vendors"> Vendor lookup</label></div>
+          </div>
+        </div>
+        <div class="set-group">
+          <h4>Passive mode</h4>
+          <p class="hint">Network interface to listen on. Leave blank to let Scapy choose.</p>
+          <div class="set-row"><div class="field"><label>Interface</label><input id="set-iface" placeholder="e.g. eth0 / Wi-Fi" style="width:220px"></div></div>
+        </div>
+        <div class="set-group">
+          <h4>Honeypot</h4>
+          <p class="hint">The port the canary listens on when you start it.</p>
+          <div class="set-row"><div class="field"><label>Port</label><input id="set-hport" type="number" value="2222" style="width:120px"></div></div>
+        </div>
+        <div class="set-group">
+          <h4>Authorized scope</h4>
+          <p class="hint">Active checks (port scan, TLS) only run against these subnets. Every active action is audited below.</p>
+          <div class="set-row">
+            <div class="field"><label>Subnets (comma separated)</label><input id="set-subnets" placeholder="192.168.1.0/24, 10.0.0.0/24" style="width:320px"></div>
+            <div class="field"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="set-enforce"> Enforce scope</label></div>
+          </div>
+        </div>
+        <div class="set-group">
+          <h4>External tools</h4>
+          <p class="hint">Optional. These run on your machine; LanScope just connects to them. Leave blank if you don't use them.</p>
+          <div class="set-row">
+            <div class="field"><label>ZAP API URL</label><input id="set-zapurl" placeholder="http://127.0.0.1:8080" style="width:200px"></div>
+            <div class="field"><label>ZAP API key</label><input id="set-zapkey" placeholder="auto-generated if blank" style="width:200px"></div>
+            <div class="field"><label>ZAP path (blank = auto-detect)</label><input id="set-zappath" placeholder="C:\Program Files\ZAP\...\zap.bat" style="width:320px"></div>
+          </div>
+          <div class="set-row" style="margin-top:10px">
+            <div class="field"><label>OpenVAS host</label><input id="set-ovhost" placeholder="127.0.0.1" style="width:140px"></div>
+            <div class="field"><label>Port</label><input id="set-ovport" type="number" placeholder="9390" style="width:100px"></div>
+            <div class="field"><label>User</label><input id="set-ovuser" style="width:140px"></div>
+            <div class="field"><label>Password</label><input id="set-ovpass" type="password" style="width:160px"></div>
+          </div>
+          <div class="set-row" style="margin-top:10px">
+            <div class="field"><label>Nessus URL</label><input id="set-neurl" placeholder="https://127.0.0.1:8834" style="width:200px"></div>
+            <div class="field"><label>Nessus access key</label><input id="set-neak" style="width:220px"></div>
+            <div class="field"><label>Nessus secret key</label><input id="set-nesk" type="password" style="width:220px"></div>
+          </div>
+        </div>
+        <div class="set-group"><button class="btn" id="set-save">Save settings</button></div>
+      </div>
+      <div class="card"><div class="head"><h3>Audit log (active actions)</h3></div>
+        <table><thead><tr><th>Time</th><th>Action</th><th>Target</th><th>Allowed</th></tr></thead>
+        <tbody id="s-rows"><tr><td colspan="4" class="empty">No actions audited yet.</td></tr></tbody></table></div>
+    </section>
+
+  </div>
+  <footer>LanScope v0.1.0-beta — inventory, passive monitoring and analysis. It observes and reports; it does not block, throttle or redirect any device.</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+const esc=s=>(s==null?"":String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(path,opts){const r=await fetch(path,opts);if(!r.ok){let m=r.status;try{m=(await r.json()).detail||m}catch(e){}throw new Error(m)}return r.json();}
+let SET={scan_method:"arp",scan_prefix:"auto",scan_full:false,resolve_names:true,lookup_vendors:true,passive_iface:"",honeypot_port:2222};
+
+$$('#nav button').forEach(b=>b.onclick=()=>{
+  $$('#nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+  $$('.view').forEach(v=>v.classList.remove('active'));$('#view-'+b.dataset.v).classList.add('active');
+  if(b.dataset.v==='settings')scopeRefresh();
+  if(['nmap','zapscan','openvas','nessus','assess','auth','netenum'].includes(b.dataset.v))toolStatus();
+  if(b.dataset.v==='history')hiRefresh();
+  document.body.classList.remove('nav-open'); // close drawer on mobile after choosing
+});
+
+/* Mobile nav drawer */
+$('#menuBtn').onclick=()=>document.body.classList.toggle('nav-open');
+$('#scrim').onclick=()=>document.body.classList.remove('nav-open');
+
+/* Light / dark theme */
+function applyTheme(t){document.documentElement.setAttribute('data-theme',t);
+  const b=$('#themeBtn');if(b)b.textContent=(t==='light'?'☀️':'🌙');
+  try{localStorage.setItem('lanscope-theme',t)}catch(e){}}
+(function(){let t='dark';try{t=localStorage.getItem('lanscope-theme')||'dark'}catch(e){}applyTheme(t);})();
+$('#themeBtn').onclick=()=>applyTheme(document.documentElement.getAttribute('data-theme')==='light'?'dark':'light');
+
+/* Devices */
+async function scanDevices(){
+  $('#d-scan').disabled=true;$('#d-status').textContent='Scanning the network…';
+  const q=new URLSearchParams({prefix:SET.scan_prefix,method:SET.scan_method,full:SET.scan_full,names:SET.resolve_names,vendors:SET.lookup_vendors});
+  try{const d=await api('/api/scan?'+q);
+    $('#netinfo').innerHTML=`This device <b>${esc(d.local_ip)}</b> · gateway <b>${esc(d.gateway||'?')}</b> · <b>${esc(d.network||'')}</b>`;
+    const note=$('#d-note');if(d.note){note.textContent=d.note;note.style.display='block'}else note.style.display='none';
+    $('#d-rows').innerHTML=d.devices.map(x=>{let t=x.is_self?'<span class="tag self">this device</span>':(x.is_gateway?'<span class="tag gw">gateway</span>':'');
+      return `<tr><td>${esc(x.ip)}</td><td class="mono">${esc(x.mac)}</td><td>${esc(x.hostname)||'-'}</td><td>${esc(x.vendor)||'-'}</td><td>${t}</td></tr>`}).join('')||'<tr><td colspan=5 class="empty">No devices.</td></tr>';
+    $('#d-status').textContent=`${d.count} device(s) found at ${new Date().toLocaleTimeString()}.`;
+    // smart suggestions: feed discovered hosts into every host input
+    const opts=d.devices.map(x=>`<option value="${esc(x.ip)}">${esc(x.hostname||x.vendor||(x.is_gateway?'gateway':''))}</option>`);
+    if(d.gateway)opts.unshift(`<option value="${esc(d.gateway)}">gateway</option>`);
+    $('#hosts').innerHTML=opts.join('');
+  }catch(e){$('#d-status').innerHTML='<span class="bad">Scan failed: '+esc(e.message)+'</span>'}
+  $('#d-scan').disabled=false;
+}
+function scanQS(){return 'prefix='+SET.scan_prefix+'&method='+SET.scan_method+'&full='+SET.scan_full}
+$('#d-scan').onclick=scanDevices;
+$('#d-csv').onclick=()=>location='/api/export.csv?'+scanQS();
+$('#d-report').onclick=()=>location='/api/report.html?'+scanQS();
+
+/* ARP */
+function evHtml(e){const at=e.attack?`<span class="tag att">${esc(e.attack.technique_id)}</span>`:'';
+  const kv=[];['ip','mac','old_mac','new_mac'].forEach(k=>{if(e[k])kv.push(`<span>${k}=${esc(e[k])}</span>`)});
+  return `<div class="ev"><div class="sev ${esc(e.severity||'info')}"></div><div class="msg"><b>${esc(e.message||e.type)}</b> ${at}
+    <div class="kv">${kv.join('')}</div></div><div class="time">${esc((e.timestamp||'').replace('T',' ').slice(0,19))}</div></div>`}
+async function arpRefresh(){try{const s=await api('/api/arp/status');
+  $('#a-base').textContent=s.baseline_count;$('#a-known').textContent=s.known_count;$('#a-count').textContent=s.history_count;
+  $('#a-last').textContent=s.last_checked?s.last_checked.slice(11,19):'–';
+  const ev=(await api('/api/arp/events?limit=100')).events;
+  $('#a-feed').innerHTML=ev.length?ev.map(evHtml).join(''):'<div class="empty">No events.</div>';}catch(e){}}
+$('#a-check').onclick=async()=>{$('#a-check').disabled=true;try{await api('/api/arp/check',{method:'POST'});await arpRefresh()}catch(e){}$('#a-check').disabled=false};
+$('#a-baseline').onclick=async()=>{await api('/api/arp/baseline',{method:'POST'});await arpRefresh()};
+$('#a-reset').onclick=async()=>{await api('/api/arp/reset',{method:'POST'});await arpRefresh()};
+
+/* Passive */
+async function passiveRefresh(){try{const s=await api('/api/passive/status');
+  $('#p-state').innerHTML=s.running?'<span class="ok">running</span>':'stopped';$('#p-devs').textContent=s.device_count;
+  $('#p-scapy').innerHTML=s.scapy_available?'<span class="ok">ready</span>':'<span class="bad">missing</span>';
+  $('#passivePill').className='pill'+(s.running?'':' off');$('#passivePill').innerHTML='<span class="dot"></span> Passive '+(s.running?'on':'off');
+  const d=(await api('/api/passive/devices')).devices;
+  $('#p-rows').innerHTML=d.length?d.map(x=>`<tr><td>${esc(x.ip)}</td><td class="mono">${esc(x.mac)}</td><td>${esc((x.names||[]).join(', '))||'-'}</td><td class="time">${esc((x.first_seen||'').slice(11,19))}</td><td class="time">${esc((x.last_seen||'').slice(11,19))}</td></tr>`).join(''):'<tr><td colspan=5 class="empty">Nothing captured yet.</td></tr>';}catch(e){}}
+$('#p-start').onclick=async()=>{try{await api('/api/passive/start?iface='+encodeURIComponent(SET.passive_iface||''),{method:'POST'});await passiveRefresh()}catch(e){alert('Passive mode: '+e.message)}};
+$('#p-stop').onclick=async()=>{await api('/api/passive/stop',{method:'POST'});await passiveRefresh()};
+
+/* Ports */
+async function runPorts(spec,timeout){const host=$('#po-host').value.trim();if(!host)return;
+  if(spec!==null)$('#po-ports').value=spec;
+  const btns=['po-scan','po-top','po-full','po-audit'];btns.forEach(b=>$('#'+b).disabled=true);
+  const big=spec==='1-65535';
+  $('#po-status').textContent=big?'Full scan in progress (65535 ports)… this can take a minute.':'Scanning ports…';$('#po-risk').style.display='none';
+  try{let u='/api/ports?host='+encodeURIComponent(host)+'&ports='+encodeURIComponent($('#po-ports').value.trim());if(timeout)u+='&timeout='+timeout;
+    const d=await api(u);
+    const r=d.risk;$('#po-risk').innerHTML=`<div class="stat" style="display:inline-block;min-width:260px">Attack surface: <span class="lvl ${r.level}">${r.level.toUpperCase()}</span> · score ${r.score}/100 · ${r.open_count} open`+(r.reasons.length?`<div class="kv" style="margin-top:6px">${r.reasons.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'')+`</div>`;$('#po-risk').style.display='block';
+    $('#po-rows').innerHTML=d.open_ports.length?d.open_ports.map(p=>`<tr><td class="mono">${p.port}</td><td><span class="tag gw">open</span></td><td>${esc(p.service)||'-'}</td><td class="mono">${esc(p.banner)||'-'}</td></tr>`).join(''):'<tr><td colspan=4 class="empty">No open ports found.</td></tr>';
+    $('#po-status').textContent=d.open_ports.length+' open port(s).';
+  }catch(e){$('#po-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}
+  btns.forEach(b=>$('#'+b).disabled=false);}
+$('#po-scan').onclick=()=>runPorts(null);
+$('#po-top').onclick=()=>runPorts('1-1000',1.0);
+$('#po-full').onclick=()=>runPorts('1-65535',0.8);
+function riskHtml(r){return `<div class="stat" style="display:inline-block;min-width:260px">Attack surface: <span class="lvl ${r.level}">${r.level.toUpperCase()}</span> · score ${r.score}/100 · ${r.open_count} open`+(r.reasons.length?`<div class="kv" style="margin-top:6px">${r.reasons.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'')+`</div>`}
+$('#po-audit').onclick=async()=>{const host=$('#po-host').value.trim();if(!host)return;
+  $('#po-audit').disabled=true;$('#po-status').textContent='Auditing (ports + versions + CVE)… this can take a moment.';$('#po-risk').style.display='none';
+  try{const d=await api('/api/audit?host='+encodeURIComponent(host)+'&ports='+encodeURIComponent($('#po-ports').value.trim()));
+    $('#po-risk').innerHTML=riskHtml(d.risk)+` <span style="color:var(--muted);font-size:12px">· ${d.identified_services} version(s) identified · ${d.total_cves} CVE(s) · <b class="${d.eol_count?'bad':''}">${d.eol_count} end-of-life</b></span>`;$('#po-risk').style.display='block';
+    let rows='';
+    for(const p of d.ports){
+      const ver=p.version?`<b>${esc(p.product)} ${esc(p.version)}</b>`:(p.product?esc(p.product):esc(p.service)||'-');
+      rows+=`<tr><td class="mono">${p.port}</td><td><span class="tag gw">open</span></td><td>${ver}</td><td class="mono">${esc(p.banner)||'-'}</td></tr>`;
+      if(p.support&&(p.support.status==='eol'||p.support.status==='outdated')){
+        const cls=p.support.status==='eol'?'bad':'warn',lbl=p.support.status==='eol'?'END-OF-LIFE / UNSUPPORTED':'OUTDATED';
+        rows+=`<tr><td></td><td colspan="3" style="background:rgba(255,159,69,.08)"><b class="${cls}">${lbl}</b> <span style="font-size:12px">${esc(p.support.message)}</span></td></tr>`;
+      }
+      if(p.cves&&p.cves.length){
+        const items=p.cves.map(c=>`<div style="padding:4px 0"><span class="mono">${esc(c.id)}</span> <b class="${(c.severity||'').toLowerCase()==='critical'||c.score>=9?'bad':(c.score>=7?'warn':'')}">${c.score??'-'}</b> ${esc(c.severity)||''} — ${esc(c.summary)}</div>`).join('');
+        rows+=`<tr><td></td><td colspan="3" style="background:rgba(255,107,107,.05)"><div style="font-size:12px"><span class="warn">Known CVEs for ${esc(p.product)} ${esc(p.version||'')}:</span>${items}</div></td></tr>`;
+      } else if(p.version){
+        rows+=`<tr><td></td><td colspan="3" style="color:var(--faint);font-size:12px">${p.cve_error?esc(p.cve_error):'No CVE matched for this version.'}</td></tr>`;
+      }
+    }
+    $('#po-rows').innerHTML=rows||'<tr><td colspan=4 class="empty">No open ports found.</td></tr>';
+    $('#po-status').textContent='Audit done: '+d.open_count+' open, '+d.total_cves+' CVE(s).';
+  }catch(e){$('#po-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}
+  $('#po-audit').disabled=false;};
+
+/* TLS */
+$('#t-go').onclick=async()=>{const host=$('#t-host').value.trim();if(!host)return;
+  $('#t-status').textContent='Connecting…';$('#t-card').style.display='none';
+  try{const d=await api('/api/tls?host='+encodeURIComponent(host)+'&port='+($('#t-port').value||443));
+    const rows=[['Subject',d.subject],['Issuer',d.issuer],['Protocol',d.protocol],['Cipher',d.cipher],['Valid until',d.not_after],['Days left',d.days_until_expiry],['Trusted',d.verified]].filter(r=>r[1]!=null);
+    let html=rows.map(r=>`<div style="display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)"><div style="width:120px;color:var(--muted)">${r[0]}</div><div class="mono">${esc(r[1])}</div></div>`).join('');
+    if(d.warnings&&d.warnings.length)html+='<div style="margin-top:12px">'+d.warnings.map(w=>`<div class="warn">⚠ ${esc(w)}</div>`).join('')+'</div>';
+    if(d.error)html='<div class="bad">'+esc(d.error)+'</div>';
+    $('#t-body').innerHTML=html;$('#t-card').style.display='block';$('#t-status').textContent='';
+  }catch(e){$('#t-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+$('#t-matrix').onclick=async()=>{const host=$('#t-host').value.trim();if(!host)return;
+  $('#t-status').textContent='Testing protocols…';
+  try{const d=await api('/api/tls/matrix?host='+encodeURIComponent(host)+'&port='+($('#t-port').value||443));
+    let html='<h3 style="margin:0 0 10px;font-size:14px">Protocol support</h3>';
+    html+=Object.entries(d.protocols).map(([k,v])=>`<div style="display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)"><div style="width:120px">${esc(k)}</div><div>${v===true?'<span class="ok">accepted</span>':(v===false?'<span style="color:var(--faint)">refused</span>':'n/a')}</div></div>`).join('');
+    if(d.warnings.length)html+='<div style="margin-top:12px">'+d.warnings.map(w=>`<div class="warn">⚠ ${esc(w)}</div>`).join('')+'</div>';
+    $('#t-body').innerHTML=html;$('#t-card').style.display='block';$('#t-status').textContent='';
+  }catch(e){$('#t-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+
+/* DNS */
+$('#dn-go').onclick=async()=>{const dom=$('#dn-domain').value.trim();if(!dom)return;
+  $('#dn-status').textContent='Resolving…';$('#dn-card').style.display='none';
+  try{const d=await api('/api/dns?domain='+encodeURIComponent(dom));
+    let html=`<div style="color:var(--muted);margin-bottom:10px">Resolver: <b>${esc((d.resolver||[]).join(', ')||'?')}</b> · DNSSEC: <b class="${d.dnssec?'ok':'warn'}">${esc(d.dnssec)}</b> · ${esc(d.engine)}</div>`;
+    const recs=d.records||{};
+    html+=Object.keys(recs).map(t=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${esc(t)}</b><div class="kv">${(Array.isArray(recs[t])?recs[t]:[recs[t]]).map(v=>`<span>${esc(v)}</span>`).join('')}</div></div>`).join('')||'<div class="empty">No records.</div>';
+    if(d.note)html+=`<div class="notice" style="margin-top:12px">${esc(d.note)}</div>`;
+    $('#dn-body').innerHTML=html;$('#dn-card').style.display='block';$('#dn-status').textContent='';
+  }catch(e){$('#dn-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+$('#dn-rev').onclick=async()=>{const ip=$('#dn-ip').value.trim();if(!ip)return;
+  try{const d=await api('/api/dns/reverse?ip='+encodeURIComponent(ip));
+    $('#dn-body').innerHTML=`<div>${esc(ip)} → <b>${esc(d.hostname)||'<span class="warn">no PTR</span>'}</b></div>`;$('#dn-card').style.display='block';
+  }catch(e){$('#dn-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+
+/* Website check */
+$('#wc-go').onclick=async()=>{const url=$('#wc-url').value.trim();if(!url)return;
+  $('#wc-status').textContent='Checking the site…';$('#wc-card').style.display='none';
+  try{const d=await api('/api/webcheck?url='+encodeURIComponent(url));
+    if(d.error){$('#wc-body').innerHTML='<div class="bad">'+esc(d.error)+'</div>';$('#wc-card').style.display='block';$('#wc-status').textContent='';return}
+    const ic={good:'<span class="ok">✓</span>',warn:'<span class="warn">⚠</span>',info:'<span style="color:var(--muted)">ℹ</span>'};
+    let html=`<div style="margin-bottom:12px">Final URL <span class="mono">${esc(d.final_url)}</span><br>Server <span class="mono">${esc(d.server)||'-'}</span>${d.powered_by?' · '+esc(d.powered_by):''} · <span class="ok">${d.summary.good} good</span> / <span class="warn">${d.summary.warn} to improve</span></div>`;
+    html+='<h3 style="font-size:14px;margin:10px 0 6px">Findings</h3>';
+    html+=d.findings.map(f=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)">${ic[f.level]||''} ${esc(f.text)}</div>`).join('');
+    if(d.cookies&&d.cookies.length){html+='<h3 style="font-size:14px;margin:16px 0 6px">Cookies</h3>';
+      html+=d.cookies.map(c=>`<div class="kv"><span>${esc(c.name)}</span><span>${c.secure?'Secure':'no Secure'}</span><span>${c.httponly?'HttpOnly':'no HttpOnly'}</span><span>${c.samesite?'SameSite':'no SameSite'}</span></div>`).join('')}
+    if(d.methods&&d.methods.length){html+=`<div style="margin-top:14px;color:var(--muted)">Allowed methods: <span class="mono">${esc(d.methods.join(', '))}</span></div>`}
+    $('#wc-body').innerHTML=html;$('#wc-card').style.display='block';$('#wc-status').textContent='';
+  }catch(e){$('#wc-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+
+/* CVE */
+$('#cv-go').onclick=async()=>{const kw=$('#cv-kw').value.trim();if(!kw)return;
+  $('#cv-status').textContent='Searching NVD…';$('#cv-card').style.display='none';
+  try{const d=await api('/api/cve?keyword='+encodeURIComponent(kw));
+    if(d.error){$('#cv-status').innerHTML='<span class="bad">'+esc(d.error)+'</span>';return}
+    $('#cv-rows').innerHTML=d.cves.length?d.cves.map(c=>`<tr><td class="mono">${esc(c.id)}</td><td><b>${esc(c.score)??'-'}</b></td><td>${esc(c.severity)||'-'}</td><td>${esc(c.summary)}</td></tr>`).join(''):'<tr><td colspan=4 class="empty">No CVEs found.</td></tr>';
+    $('#cv-card').style.display='block';$('#cv-status').textContent=d.count+' result(s).';
+  }catch(e){$('#cv-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+
+/* Honeypot */
+async function honeyRefresh(){try{const s=await api('/api/honeypot/status');
+  $('#h-state').innerHTML=s.running?'<span class="ok">listening</span>':'stopped';$('#h-portv').textContent=s.port||'–';$('#h-hits').textContent=s.hit_count;
+  $('#honeypotPill').className='pill'+(s.running?'':' off');$('#honeypotPill').innerHTML='<span class="dot"></span> Honeypot '+(s.running?'on':'off');
+  const h=(await api('/api/honeypot/hits')).hits;
+  $('#h-feed').innerHTML=h.length?h.map(e=>evHtml({severity:e.severity,message:e.message,timestamp:e.timestamp,attack:e.attack,ip:e.src_ip})).join(''):'<div class="empty">No hits yet.</div>';}catch(e){}}
+$('#h-start').onclick=async()=>{try{await api('/api/honeypot/start?port='+(SET.honeypot_port||2222),{method:'POST'});await honeyRefresh()}catch(e){alert(e.message)}};
+$('#h-stop').onclick=async()=>{await api('/api/honeypot/stop',{method:'POST'});await honeyRefresh()};
+
+/* Settings + scope */
+async function loadSettings(){try{SET=await api('/api/settings');
+  $('#set-method').value=SET.scan_method;$('#set-prefix').value=SET.scan_prefix;$('#set-full').checked=SET.scan_full;
+  $('#set-names').checked=SET.resolve_names;$('#set-vendors').checked=SET.lookup_vendors;
+  $('#set-iface').value=SET.passive_iface||'';$('#set-hport').value=SET.honeypot_port;
+  $('#set-zapurl').value=SET.zap_api_url||'';$('#set-zapkey').value=SET.zap_api_key||'';$('#set-zappath').value=SET.zap_path||'';
+  $('#set-ovhost').value=SET.openvas_host||'';$('#set-ovport').value=SET.openvas_port||9390;
+  $('#set-ovuser').value=SET.openvas_user||'';$('#set-ovpass').value=SET.openvas_password||'';
+  $('#set-neurl').value=SET.nessus_url||'';$('#set-neak').value=SET.nessus_access_key||'';$('#set-nesk').value=SET.nessus_secret_key||'';}catch(e){}}
+async function scopeRefresh(){try{const s=await api('/api/scope');$('#set-subnets').value=(s.subnets||[]).join(', ');$('#set-enforce').checked=s.enforce;
+  const a=(await api('/api/scope/audit')).audit;
+  $('#s-rows').innerHTML=a.length?a.map(x=>`<tr><td class="time">${esc((x.time||'').slice(11,19))}</td><td>${esc(x.action)}</td><td class="mono">${esc(x.target)}</td><td>${x.allowed?'<span class="ok">yes</span>':'<span class="bad">blocked</span>'}</td></tr>`).join(''):'<tr><td colspan=4 class="empty">No actions audited yet.</td></tr>';}catch(e){}}
+$('#set-save').onclick=async()=>{
+  try{
+    const body={scan_method:$('#set-method').value,scan_prefix:$('#set-prefix').value,scan_full:$('#set-full').checked,
+      resolve_names:$('#set-names').checked,lookup_vendors:$('#set-vendors').checked,passive_iface:$('#set-iface').value.trim(),
+      honeypot_port:parseInt($('#set-hport').value)||2222,
+      zap_api_url:$('#set-zapurl').value.trim(),zap_api_key:$('#set-zapkey').value.trim(),zap_path:$('#set-zappath').value.trim(),
+      openvas_host:$('#set-ovhost').value.trim(),openvas_port:parseInt($('#set-ovport').value)||9390,
+      openvas_user:$('#set-ovuser').value.trim(),openvas_password:$('#set-ovpass').value,
+      nessus_url:$('#set-neurl').value.trim(),nessus_access_key:$('#set-neak').value.trim(),nessus_secret_key:$('#set-nesk').value};
+    SET=await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    await api('/api/scope?subnets='+encodeURIComponent($('#set-subnets').value)+'&enforce='+$('#set-enforce').checked,{method:'POST'});
+    $('#set-status').innerHTML='<span class="ok">Settings saved.</span>';scopeRefresh();
+  }catch(e){$('#set-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+
+/* External tools */
+async function toolStatus(){try{const t=await api('/api/tools/status');
+  const ok='<span class="ok">available</span>',ko=m=>`<span class="dim">not available${m?' — '+esc(m):''}</span>`;
+  $('#nm-tool').innerHTML='nmap: '+(t.nmap.ok?ok:ko('install nmap'));
+  $('#zp-tool').innerHTML='ZAP API: '+(t.zap.ok?ok+' (v'+esc(t.zap.version)+')':ko(t.zap.error));
+  $('#ov-tool').innerHTML='OpenVAS/GVM: '+(t.openvas.ok?ok:ko(t.openvas.error));
+  if(t.nessus)$('#ne-tool').innerHTML='Nessus: '+(t.nessus.ok?ok+' ('+esc(t.nessus.status)+')':ko(t.nessus.error));
+  if(t.sslyze){const el=$('#as-tool');if(el)el.innerHTML='Deep TLS (sslyze): '+(t.sslyze.ok?ok:ko('pip install sslyze'));}
+  if(t.auth){const el=$('#au-tool');if(el)el.innerHTML='SSH: '+(t.auth.ssh?ok:ko('pip install paramiko'))+' &nbsp;·&nbsp; WinRM: '+(t.auth.winrm?ok:ko('pip install pywinrm'));}
+  if(t.netenum){const el=$('#ne2-tool');if(el)el.innerHTML='SNMP: '+(t.netenum.snmp?ok:ko('pip install pysnmp'))+' &nbsp;·&nbsp; SMB: '+(t.netenum.smb?ok:ko('pip install smbprotocol'));}
+}catch(e){}}
+$('#nm-go').onclick=async()=>{const host=$('#nm-host').value.trim();if(!host)return;
+  $('#nm-go').disabled=true;$('#nm-status').textContent='Running nmap -sV… this can take a while.';$('#nm-out').innerHTML='';
+  try{const q=new URLSearchParams({host,ports:$('#nm-ports').value.trim(),os_detect:$('#nm-os').checked,vuln:$('#nm-vuln').checked,cve_lookup:$('#nm-cve').checked});
+    if($('#nm-vuln').checked)$('#nm-status').textContent='Running nmap with vuln scripts… this is slow (can take several minutes).';
+    const d=await api('/api/nmap?'+q);
+    if(!d.ok){$('#nm-status').innerHTML='<span class="bad">'+esc(d.error)+'</span>';$('#nm-go').disabled=false;return}
+    let html='';
+    for(const h of d.hosts){
+      html+=`<div class="card" style="margin-top:14px"><div class="head"><h3>${esc(h.ip)} ${h.os?'· <span class="dim">'+esc(h.os)+'</span>':''}</h3></div><table><colgroup><col style="width:12%"><col style="width:16%"><col style="width:30%"><col style="width:42%"></colgroup><thead><tr><th>Port</th><th>Service</th><th>Version</th><th>CVEs / vuln scripts</th></tr></thead><tbody>`;
+      for(const p of (h.ports||[])){
+        const cves=(p.cves||[]).map(c=>`<span class="mono">${esc(c.id)}</span> <b class="${c.score>=9?'bad':(c.score>=7?'warn':'')}">${c.score??''}</b>`).join('<br>');
+        const scr=(p.scripts||[]).filter(s=>s.output).map(s=>`<div style="margin-top:4px"><span class="warn mono">${esc(s.id)}</span><pre style="white-space:pre-wrap;font-size:11px;color:#aeb9d0;margin:2px 0 0">${esc(s.output)}</pre></div>`).join('');
+        let sup='';if(p.support&&(p.support.status==='eol'||p.support.status==='outdated')){const cls=p.support.status==='eol'?'bad':'warn',lbl=p.support.status==='eol'?'END-OF-LIFE':'OUTDATED';sup=`<div style="margin-bottom:4px"><b class="${cls}">${lbl}</b> ${esc(p.support.message)}</div>`;}
+        html+=`<tr><td class="mono">${p.port}/${esc(p.protocol)}</td><td>${esc(p.service)||'-'}</td><td>${esc(p.product)||''} ${esc(p.version)||''}</td><td style="font-size:12px">${sup}${cves||(sup?'':'<span class="dim">-</span>')}${scr}</td></tr>`;
+      }
+      html+='</tbody></table>';
+      const hs=(h.scripts||[]).filter(s=>s.output);
+      if(hs.length)html+='<div class="body">'+hs.map(s=>`<div style="margin-bottom:6px"><span class="warn mono">${esc(s.id)}</span><pre style="white-space:pre-wrap;font-size:11px;color:#aeb9d0;margin:2px 0 0">${esc(s.output)}</pre></div>`).join('')+'</div>';
+      html+='</div>';
+    }
+    $('#nm-out').innerHTML=html||'<div class="empty">No hosts up.</div>';
+    $('#nm-status').innerHTML='<span class="dim mono">'+esc(d.command)+'</span>';
+  }catch(e){$('#nm-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}
+  $('#nm-go').disabled=false;};
+/* Assessment (PTES-style orchestrator) */
+const AS_SEV={critical:'bad',high:'bad',medium:'warn',low:'',info:'dim'};
+const AS_ORDER=['critical','high','medium','low','info'];
+$('#as-go').onclick=async()=>{const target=$('#as-target').value.trim();if(!target)return;
+  const mode=$('#as-mode').value,vuln=$('#as-vuln').checked;
+  $('#as-go').disabled=true;$('#as-summary').innerHTML='';$('#as-threat').innerHTML='';$('#as-findings').innerHTML='';$('#as-phases').innerHTML='';
+  $('#as-status').textContent=mode==='active'?'Running assessment (recon → scan → vuln analysis)… this can take a few minutes.':'Running passive assessment…';
+  try{const q=new URLSearchParams({target,mode,vuln});
+    const d=await api('/api/assess?'+q,{method:'POST'});
+    if(!d.ok){$('#as-status').innerHTML='<span class="bad">'+esc(d.error)+'</span>';$('#as-go').disabled=false;return}
+    // summary tiles
+    const c=d.counts||{};const total=AS_ORDER.reduce((s,k)=>s+(c[k]||0),0);
+    $('#as-summary').innerHTML=`<div class="card" style="margin-top:14px"><div class="body" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <b>${esc(d.target)}</b> <span class="dim">· ${esc(d.type)} · ${esc(d.mode)} mode</span>
+      <span class="spacer" style="flex:1"></span>
+      ${AS_ORDER.map(k=>c[k]?`<span class="badge ${AS_SEV[k]==='bad'?'active':''}" style="text-transform:capitalize">${k}: ${c[k]}</span>`:'').join('')||'<span class="ok">No findings.</span>'}
+    </div></div>`;
+    // threat model
+    if(d.threat_model){const tm=d.threat_model;
+      const stride=Object.entries(tm.stride||{}).map(([k,v])=>esc(k)+': '+v).join(' · ')||'none';
+      const eps=(tm.entry_points||[]).slice(0,20).map(p=>`<tr><td class="mono">${p.port||''}</td><td>${esc(p.service||'')}</td><td>${esc(((p.product||'')+' '+(p.version||'')).trim())||'-'}</td></tr>`).join('');
+      const att=(tm.attack||[]).map(a=>`<tr><td class="mono">${esc(a.id)}</td><td>${esc(a.technique)}</td><td class="dim">${esc(a.tactic)}</td><td>${a.count}</td></tr>`).join('');
+      $('#as-threat').innerHTML=`<div class="card" style="margin-top:12px"><div class="head"><h3>Threat model</h3></div><div class="body">
+        <div style="margin-bottom:6px"><b>Trust boundary:</b> ${esc(tm.trust_boundary||'')}</div>
+        <div style="margin-bottom:8px"><b>STRIDE:</b> <span class="dim">${stride}</span></div>
+        ${eps?`<b>Entry points</b><table style="margin:4px 0 10px"><thead><tr><th>Port</th><th>Service</th><th>Product</th></tr></thead><tbody>${eps}</tbody></table>`:''}
+        ${att?`<b>MITRE ATT&CK</b><table style="margin:4px 0"><thead><tr><th>ID</th><th>Technique</th><th>Tactic</th><th>Findings</th></tr></thead><tbody>${att}</tbody></table>`:''}
+      </div></div>`;}
+    // findings table (ranked)
+    if((d.findings||[]).length){
+      $('#as-findings').innerHTML=`<div class="card" style="margin-top:12px"><div class="head"><h3>Findings (${total})</h3></div>
+      <table><colgroup><col style="width:9%"><col style="width:9%"><col style="width:34%"><col style="width:33%"><col style="width:15%"></colgroup>
+      <thead><tr><th>Priority</th><th>Severity</th><th>Finding</th><th>Detail</th><th>Phase</th></tr></thead><tbody>${
+        d.findings.map(f=>`<tr><td><b>${esc(f.priority||'')}</b> <span class="dim">${f.risk??''}</span></td><td><b class="${AS_SEV[f.severity]||''}" style="text-transform:uppercase">${esc(f.severity)}</b></td><td>${esc(f.title)}</td><td style="font-size:12px;color:#aeb9d0">${esc(f.detail)}</td><td class="dim" style="font-size:12px">${esc(f.phase)}</td></tr>`).join('')
+      }</tbody></table></div>`;
+    }
+    // phases timeline
+    $('#as-phases').innerHTML=(d.phases||[]).map(ph=>{
+      const badge=ph.mode==='manual'?'<span class="badge">MANUAL</span>':(ph.mode.indexOf('active')>=0?'<span class="badge active">ACTIVE</span>':'<span class="badge passive">PASSIVE</span>');
+      const steps=(ph.steps||[]).map(s=>`<div style="margin:6px 0"><b>${esc(s.name)}</b><pre style="white-space:pre-wrap;font-size:11px;color:#aeb9d0;margin:2px 0 0;background:#0b0e14;border:1px solid var(--line);border-radius:8px;padding:8px">${esc(JSON.stringify(s.data,null,1))}</pre></div>`).join('');
+      return `<div class="card" style="margin-top:12px"><div class="head"><h3>${esc(ph.name)} ${badge}</h3></div><div class="body">${steps}</div></div>`;
+    }).join('');
+    $('#as-status').innerHTML='<span class="ok">Assessment complete.</span> <span class="dim">Exploitation is left to you, on an authorized target, with dedicated tools.</span>';
+    if(d.risk){const oc={critical:'bad',high:'bad',medium:'warn',low:''}[d.risk.overall]||'';
+      const bands=Object.entries(d.risk.bands||{}).sort().map(([k,v])=>k+': '+v).join(' · ')||'none';
+      $('#as-summary').insertAdjacentHTML('beforeend',`<div class="status" style="margin-top:6px">Overall risk: <b class="${oc}" style="text-transform:uppercase">${esc(d.risk.overall)}</b> <span class="dim">(top ${d.risk.max_risk}/100 · priorities ${esc(bands)})</span></div>`);}
+  }catch(e){$('#as-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}
+  $('#as-go').disabled=false;};
+$('#as-report').onclick=async()=>{const target=$('#as-target').value.trim();if(!target)return;
+  const q=new URLSearchParams({target,mode:$('#as-mode').value,vuln:$('#as-vuln').checked});
+  $('#as-status').textContent='Building report…';
+  try{const r=await fetch('/api/assess/report.html?'+q,{method:'POST'});
+    if(!r.ok){let m=r.status;try{m=(await r.json()).detail||m}catch(e){}throw new Error(m)}
+    const blob=new Blob([await r.text()],{type:'text/html'});const url=URL.createObjectURL(blob);
+    const w=window.open(url,'_blank');
+    if(w){$('#as-status').innerHTML='<span class="ok">Report opened in a new tab.</span> <span class="dim">Use Ctrl/Cmd+P → Save as PDF.</span>';}
+    else{const a=document.createElement('a');a.href=url;a.download='lanscope-assessment.html';document.body.appendChild(a);a.click();a.remove();
+      $('#as-status').innerHTML='<span class="ok">Report downloaded</span> <span class="dim">(popup was blocked). Open the HTML file and Ctrl/Cmd+P → Save as PDF.</span>';}
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch(e){$('#as-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+$('#as-json').onclick=()=>{const t=$('#as-target').value.trim();if(!t)return;const q=new URLSearchParams({target:t,mode:$('#as-mode').value,vuln:$('#as-vuln').checked});window.open('/api/assess/export.json?'+q,'_blank');};
+$('#as-csv').onclick=()=>{const t=$('#as-target').value.trim();if(!t)return;const q=new URLSearchParams({target:t,mode:$('#as-mode').value,vuln:$('#as-vuln').checked});window.open('/api/assess/export.csv?'+q,'_blank');};
+$('#wc-exp').onclick=async()=>{const u=$('#wc-url').value.trim();if(!u)return;$('#wc-status').textContent='Scanning for exposed files/paths…';
+  try{const d=await api('/api/web-exposure?url='+encodeURIComponent(u));
+    if(!d.ok){$('#wc-status').innerHTML='<span class="bad">'+esc(d.error)+'</span>';return}
+    const fs=d.findings||[];
+    $('#wc-exp-out').innerHTML=`<div class="card" style="margin-top:12px"><div class="head"><h3>Exposure (${fs.length}) — ${d.paths_checked} path(s) checked</h3></div><div class="body">${
+      fs.length?fs.map(f=>`<div style="margin:6px 0"><b class="${({critical:'bad',high:'bad',medium:'warn'})[f.severity]||'dim'}" style="text-transform:uppercase">${esc(f.severity)}</b> ${esc(f.title)}<br><span class="dim" style="font-size:12px">${esc(f.detail)}</span></div>`).join(''):'<span class="ok">Nothing sensitive exposed.</span>'
+    }</div></div>`;
+    $('#wc-status').innerHTML='<span class="ok">Exposure scan done.</span>';
+  }catch(e){$('#wc-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+/* SNMP / SMB enumeration */
+function neRender(d,label){if(!d.ok){$('#ne2-status').innerHTML='<span class="bad">'+esc(d.error)+'</span>';return}
+  const fs=d.findings||[];
+  $('#ne2-out').innerHTML=`<div class="card" style="margin-top:12px"><div class="head"><h3>${label} — ${esc(d.host)}</h3></div><div class="body">${
+    fs.length?fs.map(f=>`<div style="margin:6px 0"><b class="${({critical:'bad',high:'bad',medium:'warn'})[f.severity]||''}" style="text-transform:uppercase">${esc(f.severity)}</b> ${esc(f.title)}<br><span class="dim" style="font-size:12px">${esc(f.detail)}</span></div>`).join(''):'<span class="ok">Nothing exposed.</span>'
+  }${d.info&&d.info.sysDescr?'<pre style="white-space:pre-wrap;font-size:11px;color:#aeb9d0;margin-top:8px">'+esc(d.info.sysDescr)+'</pre>':''}</div></div>`;
+  $('#ne2-status').innerHTML='<span class="ok">Done.</span>';}
+$('#ne2-snmp').onclick=async()=>{const h=$('#ne2-host').value.trim();if(!h)return;$('#ne2-status').textContent='Checking SNMP…';try{neRender(await api('/api/snmp?host='+encodeURIComponent(h)),'SNMP')}catch(e){$('#ne2-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+$('#ne2-smb').onclick=async()=>{const h=$('#ne2-host').value.trim();if(!h)return;$('#ne2-status').textContent='Checking SMB…';try{neRender(await api('/api/smb?host='+encodeURIComponent(h)),'SMB')}catch(e){$('#ne2-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+/* History & diff */
+function hiFmt(ts){return new Date(ts*1000).toLocaleString();}
+async function hiRefresh(){try{const d=await api('/api/history');
+  $('#hi-list').innerHTML=`<div class="card" style="margin-top:12px"><div class="head"><h3>Recent scans (${d.scans.length})</h3></div><table><colgroup><col style="width:22%"><col style="width:28%"><col style="width:14%"><col style="width:12%"><col style="width:12%"><col style="width:12%"></colgroup><thead><tr><th>When</th><th>Target</th><th>Kind</th><th>Mode</th><th>Findings</th><th>Risk</th></tr></thead><tbody>${
+    d.scans.length?d.scans.map(s=>`<tr><td>${esc(hiFmt(s.ts))}</td><td class="mono">${esc(s.target)}</td><td>${esc(s.kind)}</td><td class="dim">${esc(s.mode||'-')}</td><td>${s.count}</td><td><b class="${({critical:'bad',high:'bad',medium:'warn'})[s.risk]||''}">${esc(s.risk||'-')}</b></td></tr>`).join(''):'<tr><td colspan=6 class="empty">No scans yet. Run an assessment first.</td></tr>'
+  }</tbody></table></div>`;
+}catch(e){$('#hi-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}}
+$('#hi-refresh').onclick=hiRefresh;
+$('#hi-diff').onclick=async()=>{const t=$('#hi-target').value.trim();if(!t)return;$('#hi-status').textContent='Diffing…';
+  try{const d=await api('/api/history/diff?target='+encodeURIComponent(t));
+    if(!d.ok){$('#hi-status').innerHTML='<span class="warn">'+esc(d.error)+'</span>';$('#hi-diff-out').innerHTML='';return}
+    const row=(f,tag)=>`<tr><td>${tag}</td><td><b class="${({critical:'bad',high:'bad',medium:'warn'})[f.severity]||''}" style="text-transform:uppercase">${esc(f.severity)}</b></td><td>${esc(f.title)}</td></tr>`;
+    $('#hi-diff-out').innerHTML=`<div class="card" style="margin-top:12px"><div class="head"><h3>${esc(t)} — ${esc(hiFmt(d.previous.ts))} → ${esc(hiFmt(d.current.ts))}</h3></div><table><thead><tr><th>Change</th><th>Severity</th><th>Finding</th></tr></thead><tbody>${
+      (d.new.map(f=>row(f,'<b class="bad">NEW</b>')).join('')+d.resolved.map(f=>row(f,'<b class="ok">RESOLVED</b>')).join(''))||'<tr><td colspan=3 class="empty">No change ('+d.unchanged_count+' unchanged).</td></tr>'
+    }</tbody></table><div class="body dim">${d.new.length} new · ${d.resolved.length} resolved · ${d.unchanged_count} unchanged</div></div>`;
+    $('#hi-status').innerHTML='<span class="ok">Done.</span>';
+  }catch(e){$('#hi-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+/* Authenticated scan */
+$('#au-go').onclick=async()=>{const host=$('#au-host').value.trim();if(!host)return;
+  const body={host,method:$('#au-method').value,username:$('#au-user').value.trim()};
+  const p=$('#au-pass').value;if(p)body.password=p;
+  const k=$('#au-key').value.trim();if(k)body.key_path=k;
+  const pt=$('#au-port').value.trim();if(pt)body.port=parseInt(pt);
+  if(!body.username){$('#au-status').innerHTML='<span class="bad">Username required.</span>';return}
+  $('#au-go').disabled=true;$('#au-status').textContent='Connecting and inspecting the host…';$('#au-summary').innerHTML='';$('#au-findings').innerHTML='';
+  try{const d=await api('/api/auth-scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!d.ok){$('#au-status').innerHTML='<span class="bad">'+esc(d.error)+'</span>';$('#au-go').disabled=false;return}
+    const osn=(d.os&&(d.os.name||d.os.id))||'?';
+    let risk='';if(d.risk){const oc={critical:'bad',high:'bad',medium:'warn',low:''}[d.risk.overall]||'';const bands=Object.entries(d.risk.bands||{}).sort().map(([k,v])=>k+': '+v).join(' · ')||'none';risk=` · risk <b class="${oc}" style="text-transform:uppercase">${esc(d.risk.overall)}</b> <span class="dim">(top ${d.risk.max_risk}/100 · ${esc(bands)})</span>`;}
+    $('#au-summary').innerHTML=`<div class="card" style="margin-top:14px"><div class="body"><b>${esc(host)}</b> <span class="dim">· ${esc(osn)} · ${d.packages_checked} package(s) checked${d.hotfixes?(' · '+esc(d.hotfixes)+' hotfixes'):''}</span>${risk}</div></div>`;
+    const fs=d.findings||[];
+    $('#au-findings').innerHTML=`<div class="card" style="margin-top:12px"><div class="head"><h3>Findings (${fs.length})</h3></div><table><colgroup><col style="width:10%"><col style="width:11%"><col style="width:40%"><col style="width:39%"></colgroup><thead><tr><th>Priority</th><th>Severity</th><th>Finding</th><th>Detail</th></tr></thead><tbody>${
+      fs.length?fs.map(f=>`<tr><td><b>${esc(f.priority||'')}</b> <span class="dim">${f.risk??''}</span></td><td><b class="${AS_SEV[f.severity]||''}" style="text-transform:uppercase">${esc(f.severity)}</b></td><td>${esc(f.title)}</td><td style="font-size:12px;color:#aeb9d0">${esc(f.detail)}</td></tr>`).join(''):'<tr><td colspan=4 class="empty">No issues found.</td></tr>'
+    }</tbody></table></div>`;
+    $('#au-status').innerHTML='<span class="ok">Scan complete.</span>';
+  }catch(e){$('#au-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}
+  $('#au-go').disabled=false;};
+$('#dc-go').onclick=async()=>{const host=$('#dc-host').value.trim();if(!host)return;
+  const q=new URLSearchParams({host,service:$('#dc-service').value});const pt=$('#dc-port').value.trim();if(pt)q.set('port',pt);
+  $('#dc-go').disabled=true;$('#dc-status').textContent='Checking default credentials…';
+  try{const d=await api('/api/default-creds?'+q,{method:'POST'});
+    if(!d.ok){$('#dc-status').innerHTML='<span class="bad">'+esc(d.error)+'</span>';$('#dc-go').disabled=false;return}
+    const prev=document.getElementById('dc-all');if(prev)prev.remove();
+    if(d.services){ // "all" aggregate
+      const fs=d.findings||[];
+      const rows=d.services.map(s=>`<tr><td>${esc(s.service)}</td><td class="mono">${s.port||''}</td><td>${s.hit?'<b class="bad">DEFAULT/OPEN</b>':(s.error?'<span class="dim">n/a</span>':'<span class="ok">ok</span>')}</td></tr>`).join('');
+      $('#dc-status').innerHTML=fs.length?('<span class="bad">'+fs.length+' issue(s) found</span>'):'<span class="ok">No default credentials or open services found.</span>';
+      $('#dc-status').insertAdjacentHTML('afterend',`<div id="dc-all" class="card" style="margin-top:12px"><div class="head"><h3>Default-credential sweep — ${esc(host)}</h3></div><div class="body">${
+        fs.map(f=>`<div style="margin:6px 0"><b class="${({critical:'bad',high:'bad'})[f.severity]||'warn'}" style="text-transform:uppercase">${esc(f.severity)}</b> ${esc(f.title)}<br><span class="dim" style="font-size:12px">${esc(f.detail)}</span></div>`).join('')
+      }<table style="margin-top:8px"><thead><tr><th>Service</th><th>Port</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div></div>`);
+    }
+    else if(d.finding){$('#dc-status').innerHTML='<span class="bad"><b>'+esc(d.finding.title)+'</b></span><br><span class="dim">'+esc(d.finding.detail)+'</span>';}
+    else{$('#dc-status').innerHTML='<span class="ok">No default credentials accepted</span> <span class="dim">('+d.tried+' default(s) tried on '+esc(d.service)+').</span>';}
+  }catch(e){$('#dc-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}
+  $('#dc-go').disabled=false;};
+$('#zp-launch').onclick=async()=>{$('#zp-launch').disabled=true;$('#zp-status').textContent='Starting ZAP…';
+  try{const d=await api('/api/zap/launch',{method:'POST'});
+    if(!d.ok){$('#zp-status').innerHTML='<span class="bad">'+esc(d.error)+'</span>';$('#zp-launch').disabled=false;return}
+    if(d.already_running){$('#zp-status').innerHTML='<span class="ok">ZAP is already running.</span>';await toolStatus();$('#zp-launch').disabled=false;return}
+    $('#zp-status').innerHTML='<span class="dim">'+esc(d.message)+'</span>';
+    let tries=0;const t=setInterval(async()=>{tries++;await toolStatus();
+      const s=await api('/api/tools/status');
+      if(s.zap.ok){clearInterval(t);$('#zp-status').innerHTML='<span class="ok">ZAP is up (v'+esc(s.zap.version)+').</span>';$('#zp-launch').disabled=false;}
+      else if(tries>=12){clearInterval(t);$('#zp-status').innerHTML='<span class="warn">ZAP is still starting. Give it a bit more and reopen this tab.</span>';$('#zp-launch').disabled=false;}
+    },5000);
+  }catch(e){$('#zp-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>';$('#zp-launch').disabled=false;}};
+$('#zp-log').onclick=async()=>{try{const d=await api('/api/zap/log');
+  const el=$('#zp-logout');el.style.display='block';
+  el.textContent=d.ok?(d.log||'(empty)'):d.error;}catch(e){$('#zp-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+function zapRender(d){
+  if(!d.ok){$('#zp-status').innerHTML='<span class="bad">'+esc(d.error)+'</span>';return}
+  const rc={High:'bad',Medium:'warn',Low:'',Informational:'dim'};
+  $('#zp-rows').innerHTML=d.alerts.length?d.alerts.map(a=>`<tr><td><b class="${rc[a.risk]||''}">${esc(a.risk)}</b></td><td>${esc(a.name)}</td><td class="mono" style="font-size:11px">${esc(a.url)}</td><td class="mono">${esc(a.param)||'-'}</td><td style="font-size:12px">${esc(a.solution)||'-'}</td></tr>`).join(''):'<tr><td colspan=5 class="empty">No alerts.</td></tr>';
+  $('#zp-card').style.display='block';$('#zp-status').textContent=d.mode+' scan done: '+d.alerts.length+' alert(s).';}
+$('#zp-passive').onclick=async()=>{const url=$('#zp-url').value.trim();if(!url)return;
+  $('#zp-status').textContent='ZAP passive scan (spider + passive)… please wait.';
+  try{zapRender(await api('/api/zap/passive?url='+encodeURIComponent(url),{method:'POST'}))}catch(e){$('#zp-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+$('#zp-active').onclick=async()=>{const url=$('#zp-url').value.trim();if(!url)return;
+  if(!confirm('Active scan sends real attack payloads to '+url+'. Only continue if you are authorized to test it. Proceed?'))return;
+  $('#zp-status').textContent='ZAP active scan running… this can take several minutes.';
+  try{zapRender(await api('/api/zap/active?url='+encodeURIComponent(url),{method:'POST'}))}catch(e){$('#zp-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+$('#ov-tasks').onclick=async()=>{$('#ov-status').textContent='Loading tasks…';
+  try{const d=await api('/api/openvas/tasks');if(!d.ok){$('#ov-status').innerHTML='<span class="bad">'+esc(d.error)+'</span>';return}
+    $('#ov-tasks-rows').innerHTML=d.tasks.length?d.tasks.map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.status)}</td><td>${esc(t.progress)}%</td><td class="mono" style="font-size:11px">${esc(t.id)}</td></tr>`).join(''):'<tr><td colspan=4 class="empty">No tasks.</td></tr>';
+    $('#ov-tasks-card').style.display='block';$('#ov-status').textContent=d.tasks.length+' task(s).';
+  }catch(e){$('#ov-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+$('#ov-start').onclick=async()=>{const id=$('#ov-task').value.trim();if(!id)return;
+  if(!confirm('Start Greenbone scan task '+id+'? It actively probes the target. Authorized scope only.'))return;
+  try{const d=await api('/api/openvas/start?task_id='+encodeURIComponent(id),{method:'POST'});$('#ov-status').innerHTML=d.ok?'<span class="ok">Task started.</span>':'<span class="bad">'+esc(d.error)+'</span>'}catch(e){$('#ov-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+$('#ov-results').onclick=async()=>{const id=$('#ov-task').value.trim();$('#ov-status').textContent='Loading results…';
+  try{const d=await api('/api/openvas/results'+(id?'?task_id='+encodeURIComponent(id):''));if(!d.ok){$('#ov-status').innerHTML='<span class="bad">'+esc(d.error)+'</span>';return}
+    const tc={High:'bad',Medium:'warn',Low:''};
+    $('#ov-res-rows').innerHTML=d.results.length?d.results.map(r=>`<tr><td><b class="${tc[r.threat]||''}">${esc(r.severity)}</b></td><td>${esc(r.threat)}</td><td>${esc(r.name)}</td><td class="mono">${esc(r.host)}</td><td class="mono">${esc(r.port)}</td></tr>`).join(''):'<tr><td colspan=5 class="empty">No results.</td></tr>';
+    $('#ov-res-card').style.display='block';$('#ov-status').textContent=d.results.length+' result(s).';
+  }catch(e){$('#ov-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+
+/* Nessus */
+const NE_SEV={4:'Critical',3:'High',2:'Medium',1:'Low',0:'Info'},NE_CLS={4:'bad',3:'bad',2:'warn',1:'',0:'dim'};
+$('#ne-scan').onclick=async()=>{const h=$('#ne-host').value.trim();if(!h)return;
+  if(!confirm('Launch a full Nessus vulnerability scan on '+h+'? It actively probes the target. Authorized scope only.'))return;
+  $('#ne-status').textContent='Launching Nessus scan…';
+  try{const d=await api('/api/nessus/scan?host='+encodeURIComponent(h),{method:'POST'});
+    if(!d.ok){$('#ne-status').innerHTML='<span class="bad">'+esc(d.error)+'</span>';return}
+    $('#ne-id').value=d.scan_id;$('#ne-status').innerHTML='<span class="ok">'+esc(d.message)+'</span>';
+  }catch(e){$('#ne-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+$('#ne-list').onclick=async()=>{$('#ne-status').textContent='Loading scans…';
+  try{const d=await api('/api/nessus/scans');if(!d.ok){$('#ne-status').innerHTML='<span class="bad">'+esc(d.error)+'</span>';return}
+    $('#ne-scans-rows').innerHTML=d.scans.length?d.scans.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.status)}</td><td class="mono">${esc(s.id)}</td></tr>`).join(''):'<tr><td colspan=3 class="empty">No scans.</td></tr>';
+    $('#ne-scans-card').style.display='block';$('#ne-status').textContent=d.scans.length+' scan(s).';
+  }catch(e){$('#ne-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+$('#ne-results').onclick=async()=>{const id=$('#ne-id').value.trim();if(!id)return;$('#ne-status').textContent='Loading results…';
+  try{const d=await api('/api/nessus/results?scan_id='+encodeURIComponent(id));if(!d.ok){$('#ne-status').innerHTML='<span class="bad">'+esc(d.error)+'</span>';return}
+    $('#ne-res-rows').innerHTML=d.vulnerabilities.length?d.vulnerabilities.map(v=>`<tr><td><b class="${NE_CLS[v.severity]||''}">${esc(NE_SEV[v.severity]||v.severity)}</b></td><td>${esc(v.name)}</td><td class="dim">${esc(v.family)||''}</td><td>${esc(v.count)}</td></tr>`).join(''):'<tr><td colspan=4 class="empty">No findings yet (scan may still be running).</td></tr>';
+    $('#ne-res-card').style.display='block';$('#ne-status').textContent='Status: '+esc(d.status)+' · '+d.vulnerabilities.length+' finding type(s).';
+  }catch(e){$('#ne-status').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}};
+
+/* boot */
+(async()=>{await loadSettings();scanDevices();arpRefresh();passiveRefresh();honeyRefresh();})();
+setInterval(()=>{if($('#view-passive').classList.contains('active'))passiveRefresh();
+  if($('#view-honeypot').classList.contains('active'))honeyRefresh();
+  if($('#view-arp').classList.contains('active'))arpRefresh();},6000);
+</script>
+</body>
+</html>
