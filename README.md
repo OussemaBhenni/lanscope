@@ -3,6 +3,7 @@
 <p align="center"><b>An open-source, defensive network &amp; vulnerability-analysis console for systems you own.</b></p>
 
 <p align="center">
+  <a href="https://github.com/OussemaBhenni/lanscope/actions/workflows/ci.yml"><img src="https://github.com/OussemaBhenni/lanscope/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License">
   <img src="https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/scope-blue--team%20%2F%20defensive-2ea44f" alt="Defensive">
