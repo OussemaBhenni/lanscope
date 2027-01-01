@@ -9,6 +9,11 @@ Two modes:
   Windows RPC CVEs matching a modern host) and catches real ones that a
   keyword misses (e.g. an old Oracle version).
 
+Results are enriched with real-world exploitability (CISA KEV + FIRST EPSS,
+see threat_intel.py) and sorted KEV first, then EPSS, then CVSS — a known-
+exploited CVE outranks a merely critical one. If those feeds are unreachable
+the CVEs are still returned, with unknown intel and a note.
+
 Lookup only; it never exploits anything. Needs internet access at runtime.
 """
 
@@ -19,6 +24,8 @@ import re
 import urllib.parse
 import urllib.request
 from typing import List, Optional
+
+from . import threat_intel
 
 NVD_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 
@@ -146,7 +153,8 @@ def search(keyword: str, limit: int = 8, timeout: float = 12.0) -> dict:
         data = _get(f"{NVD_URL}?{q}", timeout)
     except Exception as exc:
         return {"keyword": keyword, "cves": [], "error": f"NVD lookup failed: {exc}"}
-    cves = _parse(data, limit)
+    cves = threat_intel.enrich_cves(_parse(data, limit),
+                                    timeout=min(8.0, timeout))
     return {"keyword": keyword, "count": len(cves), "cves": cves}
 
 
@@ -173,8 +181,9 @@ def search_product(product: Optional[str], version: Optional[str],
         cve = item.get("cve", {})
         if _applies(cve, cpe, ver):
             kept.append(_summarize(cve))
-    kept.sort(key=lambda c: c["score"] or 0, reverse=True)
-    kept = kept[:limit]
+    # Enrich before truncating: a KEV-listed CVE must make the cut even if
+    # its CVSS score alone would have ranked it below the limit.
+    kept = threat_intel.enrich_cves(kept, timeout=min(8.0, timeout))[:limit]
     return {"product": product, "version": version, "cpe": vms,
             "count": len(kept), "cves": kept,
             "note": None if kept else "No CVE recorded for this exact version (good sign)."}
