@@ -47,8 +47,9 @@ _SEV_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
 _TLS_PORTS = {443, 8443, 993, 995, 465}
 
 
-def _finding(bucket, severity, title, detail, phase):
-    bucket.append({"severity": severity, "title": title, "detail": detail, "phase": phase})
+def _finding(bucket, severity, title, detail, phase, **extra):
+    bucket.append({"severity": severity, "title": title, "detail": detail,
+                   "phase": phase, **extra})
 
 
 def _run_host(target, mode, vuln_scripts, phases, findings):
@@ -116,9 +117,13 @@ def _run_host(target, mode, vuln_scripts, phases, findings):
             p["cves"] = seen_cve[key]
             for c in p["cves"]:
                 sev = (c.get("severity") or "").lower() or ("high" if (c.get("score") or 0) >= 7 else "medium")
+                # kev/epss ride along so risk.score_findings can boost
+                # known-exploited CVEs above merely-severe ones.
                 _finding(findings, sev if sev in _SEV_RANK else "medium",
                          f"{c['id']} on {prod} {ver} (port {p['port']})",
-                         f"CVSS {c.get('score')}: {c.get('summary')}", "Vulnerability analysis")
+                         f"CVSS {c.get('score')} · {c.get('priority', '')}: "
+                         f"{c.get('summary')}", "Vulnerability analysis",
+                         cve_id=c.get("id"), kev=c.get("kev"), epss=c.get("epss"))
         # nmap vuln script hits
         for s in (p.get("scripts") or []):
             out = (s.get("output") or "")

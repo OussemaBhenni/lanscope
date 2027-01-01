@@ -299,10 +299,16 @@ def _audit_packages(pkgs) -> List[dict]:
             continue
         res = cve.search_product(name, ver, 3)
         for c in res.get("cves", []):
-            if (c.get("score") or 0) >= 7:  # only material CVEs from a big package list
+            # only material CVEs from a big package list — but a known-
+            # exploited (KEV) or likely-exploited (EPSS) CVE is material
+            # whatever its CVSS score says
+            if (c.get("score") or 0) >= 7 or c.get("kev") or (c.get("epss") or 0) >= 0.1:
                 findings.append({"severity": _sev_from(c.get("score"), None),
                                  "title": f"{c['id']} — {name} {ver}",
-                                 "detail": f"CVSS {c.get('score')}: {c.get('summary')}"})
+                                 "detail": f"CVSS {c.get('score')} · "
+                                           f"{c.get('priority', '')}: {c.get('summary')}",
+                                 "cve_id": c.get("id"), "kev": c.get("kev"),
+                                 "epss": c.get("epss")})
     return findings
 
 

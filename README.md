@@ -101,7 +101,7 @@ traffic, authorized scope only) in the dashboard.
 | **TLS / certificates** | Certificate and protocol checks, plus a deep engine (sslyze): Heartbleed, ROBOT, CCS, weak ciphers, trust. |
 | **DNS** | Records, resolver and DNSSEC. |
 | **Website check / exposure** | Security headers, and a GET-only scan for exposed `.git`/`.env`/backups, directory listing and known panels. |
-| **CVE lookup** | Search the NVD database by product and version (version-accurate matching). |
+| **CVE lookup** | Search the NVD database by product and version (version-accurate matching), prioritised by real-world exploitability (CISA KEV + FIRST EPSS). |
 | **EOL detection** | Flags end-of-life / unsupported software versions (endoflife.date + offline fallback). |
 | **Authenticated scan** | Log into a host (SSH/WinRM), read packages, patches and config from the inside, with distro patch cross-reference (OSV). |
 | **Default credentials** | Audit services for documented vendor defaults, plus open-without-auth services (Redis/MongoDB/Elasticsearch/Memcached). |
@@ -109,6 +109,24 @@ traffic, authorized scope only) in the dashboard.
 | **Honeypot** | A decoy port that only logs who connects. |
 | **History & diff** | Every scan is saved locally; compare the two latest runs (new vs resolved). |
 | **External tools** | Drives nmap, OWASP ZAP, OpenVAS/Greenbone and Nessus and reads their results. |
+
+### Exploitability prioritisation (KEV + EPSS)
+
+CVSS alone ranks by theoretical severity, so a critical-but-never-exploited
+CVE can bury the one attackers are actually using. LanScope therefore
+enriches every CVE result with two free, keyless public feeds:
+
+- **[CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)**
+  — CVEs confirmed exploited in the wild (with date added and known
+  ransomware use). The catalogue is cached in memory for 12 hours.
+- **[FIRST EPSS](https://www.first.org/epss/)** — the probability (0–100%)
+  that a CVE will be exploited in the next 30 days, plus its percentile.
+
+CVEs are sorted **KEV first, then EPSS, then CVSS**, each with an explainable
+priority (e.g. `P1 · KEV — known exploited in the wild, patch first`), and
+the risk model boosts known/likely-exploited findings accordingly. If the
+feeds are unreachable (offline), results are still returned with the intel
+marked unknown — never silently treated as "not exploited".
 
 ---
 
@@ -209,6 +227,7 @@ lanscope/
   web_check.py         website posture
   web_exposure.py      exposed files / panels (GET-only)
   cve.py               NVD CVE correlation
+  threat_intel.py      KEV + EPSS exploitability prioritisation
   eol.py               end-of-life detection
   authscan.py          authenticated SSH/WinRM audit
   patchmap.py          distro patch cross-reference (OSV)
